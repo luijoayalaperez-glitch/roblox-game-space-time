@@ -20,7 +20,19 @@ Everything here is original: our own name, look, and code.
 
 Step on the green **RESET DOORS** pad next to the spawn to put every door back.
 
-## How to try it in Roblox Studio
+## Quickest way: copy and paste (no extra tools)
+
+The `copy-paste/` folder has the whole game in three files. In Roblox Studio:
+
+1. In **ReplicatedStorage**, add a **ModuleScript** named `Config` and paste in `copy-paste/1-Config.lua`.
+2. In **ServerScriptService**, add a **Script** named `Server` and paste in `copy-paste/2-Server.lua`.
+3. In **StarterPlayer > StarterPlayerScripts**, add a **LocalScript** named `Client` and paste in `copy-paste/3-Client.lua`.
+4. Press **Play**.
+
+These files are made from `src/` by `tools/bundle_copy_paste.py`. Rojo (below) is
+nicer once you start editing a lot, because changes sync live.
+
+## How to try it in Roblox Studio with Rojo
 
 You only need to do steps 1 to 3 once.
 
