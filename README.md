@@ -2,8 +2,24 @@
 
 A first-person breach-and-clear game for Roblox: you're a cop working your way
 through a tower block floor by floor, kicking doors and clearing rooms in slow
-motion. This first step is **movement only**: walking, sprinting, crouching,
-sliding, camera feel, and kicking doors open with a burst of slow motion.
+motion.
+
+So far there's the movement (walking, sprinting, crouching, sliding, camera
+feel, kicking doors open with a burst of slow motion) and the **tower**: a run
+of five floors, each one a freshly generated set of rooms.
+
+## How a run works
+
+1. You arrive on **Floor 1** in a corner room.
+2. **Clear every room.** A room counts as cleared when you walk into it. The
+   top-left counter shows how many are left. Some doorways have doors to kick,
+   some are open.
+3. When the last room is clear the **stairs** (the glowing pad, red while
+   locked) turn green. Step on them to go up a floor.
+4. Floors get bigger and have more doors as you climb. Each floor has its own
+   look (apartments, offices, warehouse) and a timer at the top right.
+5. Clear the **top floor** and you get your times and doors kicked, then a new
+   random tower starts.
 
 Everything here is original: our own name, look, and code.
 
@@ -18,7 +34,9 @@ Everything here is original: our own name, look, and code.
 | Space | Jump (jumping out of a slide keeps your speed) |
 | F | Kick the door you're looking at (starts slow motion) |
 
-Step on the green **RESET DOORS** pad next to the spawn to put every door back.
+To try movement on the old fixed test hallway instead, set
+`Config.Levels.Mode = "Sandbox"`. There, the green **RESET DOORS** pad next to the
+spawn puts every door back.
 
 ## Quickest way: copy and paste (no extra tools)
 
@@ -53,8 +71,7 @@ You only need to do steps 1 to 3 once.
 5. **Connect Studio.** In Studio create a new **Baseplate** place. Go to the
    **Plugins** tab, click **Rojo**, then **Connect**. The scripts appear under
    ReplicatedStorage, ServerScriptService and StarterPlayer.
-6. **Press Play** (F5). The test floor builds itself when the game starts:
-   a long hallway with eight rooms, each behind a door.
+6. **Press Play** (F5). Floor 1 of the tower builds itself when the game starts.
 
 While Rojo is connected, any change you save in VS Code shows up in Studio right
 away. Stop the game and press Play again to try it.
@@ -64,7 +81,10 @@ away. Stop the game and press Play again to try it.
 Every number that shapes the feel lives in
 [`src/shared/Config.luau`](src/shared/Config.luau): walk and sprint speed,
 slide length, head bob, camera tilt, field of view, slow-motion strength and
-length, how hard doors fly. Change a value, save, and press Play again.
+length, how hard doors fly. The tower lives in `Config.Levels`: how many
+floors, how many rooms each has, how many doorways get doors, room sizes, and a
+`Seed` (set it to any number other than 0 to get the same tower every time).
+Change a value, save, and press Play again.
 
 ## How it's put together
 
@@ -75,7 +95,10 @@ src/
     TimeScale.luau       shared slow-motion clock
   server/              -> ServerScriptService.Server
     Main.server.luau     starts everything, sets first-person camera
-    TestMap.luau         builds the grey-box test floor
+    Levels.luau          the tower run: rooms cleared, stairs, next floor
+    FloorGen.luau        builds one random floor (rooms, doorways, props)
+    Build.luau           shared building pieces: walls, doors, lamps, signs
+    TestMap.luau         the fixed test hallway (Sandbox mode)
     Doors.luau           checks kicks, flies doors, starts slow motion
     SlowMo.luau          drops time scale, holds, eases back
   client/              -> StarterPlayer.StarterPlayerScripts.Client
@@ -85,6 +108,7 @@ src/
     SlowMoEffects.luau   colour, blur and sound pitch during slow motion
     Breach.luau          door targeting and the F key
     Hud.luau             crosshair, kick prompt, controls hint
+    LevelHud.luau        floor, rooms, timer, banners, fades, results
 ```
 
 **Slow motion.** Roblox can't slow down its own physics, so the server keeps a
@@ -99,4 +123,6 @@ breach still feels in your control.
   can't crawl under things.
 - Slow motion is shared by everyone in the server, which suits single player
   and small co-op.
-- The map is a placeholder; procedurally generated floors come next.
+- There are no enemies yet, so "clear a room" just means walk into it.
+  `isRoomClear` in `Levels.luau` is where enemies will plug in.
+- Floors are grey-box: plain blocks and colours, no models or textures yet.

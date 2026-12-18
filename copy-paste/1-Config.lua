@@ -64,6 +64,34 @@ Config.Breach = {
 	Gravity = 120,
 }
 
+-- The tower: a run of floors, each one built fresh from a random layout.
+-- Clear every room on a floor to unlock the stairs, then take them up.
+Config.Levels = {
+	-- "Tower" plays the floor-by-floor run. "Sandbox" loads the old test hallway.
+	Mode = "Tower",
+
+	-- 0 = a new random tower every run. Any other number always builds the same tower.
+	Seed = 0,
+
+	-- One entry per floor, bottom to top. Columns x rows of rooms, and the chance
+	-- that a doorway between two rooms has a kickable door (the rest are open).
+	Floors = {
+		{ columns = 3, rows = 2, doorChance = 0.6 },
+		{ columns = 3, rows = 3, doorChance = 0.65 },
+		{ columns = 4, rows = 3, doorChance = 0.7 },
+		{ columns = 4, rows = 4, doorChance = 0.75 },
+		{ columns = 5, rows = 4, doorChance = 0.8 },
+	},
+
+	RoomMinSize = 18, -- studs; each row and column gets a random size in this range
+	RoomMaxSize = 30,
+	ExtraConnections = 0.25, -- share of leftover walls that get a second doorway (loops to flank through)
+
+	FadeTime = 0.45, -- seconds to fade to black between floors
+	TitleHold = 1.4, -- seconds the "FLOOR 2" title stays on screen
+	TowerClearedHold = 7, -- seconds the results screen shows before a new tower starts
+}
+
 -- Name of the attribute on ReplicatedStorage that holds the current time scale.
 -- 1 = normal speed, 0.25 = slow motion. Every system that moves things over time
 -- should multiply its delta time by this, so slow motion affects everything.

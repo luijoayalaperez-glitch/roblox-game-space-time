@@ -6,9 +6,11 @@ local CameraFeel = require(script.Parent.CameraFeel)
 local SlowMoEffects = require(script.Parent.SlowMoEffects)
 local Hud = require(script.Parent.Hud)
 local Breach = require(script.Parent.Breach)
+local LevelHud = require(script.Parent.LevelHud)
 
 Hud.start()
 Movement.start()
 CameraFeel.start()
 Breach.start()
+task.spawn(LevelHud.start) -- waits for the server's tower events
 SlowMoEffects.start() -- last: it may wait briefly for the server's sound group

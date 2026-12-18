@@ -23,6 +23,9 @@ local IMPACT_SOUND = "rbxasset://sounds/collide.wav"
 -- Doors currently flying, so a reset can stop them mid-air.
 local flights: { [BasePart]: RBXScriptConnection } = {}
 
+-- Called with (player, door) after every successful kick. The tower uses it to count breaches.
+local breachListeners: { (Player, Model) -> () } = {}
+
 local function playImpact(at: BasePart)
 	local sound = Instance.new("Sound")
 	sound.SoundId = IMPACT_SOUND
@@ -120,6 +123,21 @@ local function onKick(player: Player, door: unknown)
 	playImpact(panel)
 	launch(panel, root.Position)
 	SlowMo.trigger()
+	for _, listener in breachListeners do
+		task.spawn(listener, player, door)
+	end
+end
+
+function Doors.onBreach(listener: (Player, Model) -> ())
+	table.insert(breachListeners, listener)
+end
+
+-- Stop every door that's still flying. Call before throwing a floor away.
+function Doors.stopFlights()
+	for panel, flight in flights do
+		flight:Disconnect()
+		flights[panel] = nil
+	end
 end
 
 function Doors.start()

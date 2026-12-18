@@ -1,12 +1,13 @@
 --!strict
--- Starts every server system: builds the test floor, sets up players,
--- and turns on door breaching and slow motion.
+-- Starts every server system: sets up players, turns on door breaching and
+-- slow motion, then starts the tower (or the test hallway in Sandbox mode).
 
 local Players = game:GetService("Players")
 local StarterPlayer = game:GetService("StarterPlayer")
 
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local Doors = require(script.Parent.Doors)
+local Levels = require(script.Parent.Levels)
 local SlowMo = require(script.Parent.SlowMo)
 local TestMap = require(script.Parent.TestMap)
 
@@ -28,4 +29,8 @@ end
 
 SlowMo.start()
 Doors.start()
-TestMap.build(Doors.resetAll)
+if Config.Levels.Mode == "Sandbox" then
+	TestMap.build(Doors.resetAll)
+else
+	Levels.start()
+end

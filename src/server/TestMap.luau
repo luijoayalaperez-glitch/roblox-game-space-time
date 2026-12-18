@@ -1,7 +1,7 @@
 --!strict
 -- Builds a grey-box test floor when the game starts: one long hallway with
--- eight rooms off it, each behind a kickable door. It's a placeholder for the
--- procedurally generated floors that come later.
+-- eight rooms off it, each behind a kickable door. Used when Config.Levels.Mode
+-- is "Sandbox", for trying out movement without the tower.
 --
 -- Layout (top view, X runs left to right):
 --
@@ -13,190 +13,47 @@
 --   |  R  |  R  |  R  |  R  |
 --   +-----+-----+-----+-----+
 
-local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
-local Config = require(ReplicatedStorage.Shared.Config)
+local Build = require(script.Parent.Build)
 
 local TestMap = {}
 
-local WALL_HEIGHT = 12
-local WALL_THICK = 1
+local WALL_HEIGHT = Build.WALL_HEIGHT
+local WALL_THICK = Build.WALL_THICK
 local HALL_HALF_WIDTH = 5 -- hallway walls at z = +/-5
 local ROOM_DEPTH = 22 -- outer room walls at z = +/-27
 local ROOM_WIDTH = 24
 local ROOM_COUNT = 4 -- per side
 local HALL_START_X = -12
 local HALL_END_X = ROOM_WIDTH * ROOM_COUNT + 12
-local DOOR_WIDTH = 5
-local DOOR_HEIGHT = 8
+local DOOR_WIDTH = Build.DOOR_WIDTH
 
 local WALL_COLOR = Color3.fromRGB(150, 146, 136)
 local FLOOR_COLOR = Color3.fromRGB(62, 64, 68)
 local CEILING_COLOR = Color3.fromRGB(110, 108, 102)
-local DOOR_COLOR = Color3.fromRGB(52, 78, 82)
-local TRIM_COLOR = Color3.fromRGB(205, 200, 188)
-local CRATE_COLOR = Color3.fromRGB(120, 92, 60)
 
-local function block(
-	parent: Instance,
-	name: string,
-	size: Vector3,
-	cframe: CFrame,
-	color: Color3,
-	material: Enum.Material?
-): Part
-	local part = Instance.new("Part")
-	part.Name = name
-	part.Anchored = true
-	part.Size = size
-	part.CFrame = cframe
-	part.Color = color
-	part.Material = material or Enum.Material.SmoothPlastic
-	part.TopSurface = Enum.SurfaceType.Smooth
-	part.BottomSurface = Enum.SurfaceType.Smooth
-	part.Parent = parent
-	return part
-end
+local block = Build.block
+local lamp = Build.lamp
+local crate = Build.crate
 
--- A wall along the X axis at depth z, from x0 to x1, with door gaps at the given centres.
 local function wallAlongX(parent: Instance, z: number, x0: number, x1: number, doorCenters: { number })
-	local edges = { x0 }
+	local gaps = {}
 	for _, cx in doorCenters do
-		table.insert(edges, cx - DOOR_WIDTH / 2)
-		table.insert(edges, cx + DOOR_WIDTH / 2)
+		table.insert(gaps, { center = cx, width = DOOR_WIDTH })
 	end
-	table.insert(edges, x1)
-
-	for i = 1, #edges - 1, 2 do
-		local a, b = edges[i], edges[i + 1]
-		if b - a > 0.01 then
-			block(
-				parent,
-				"Wall",
-				Vector3.new(b - a, WALL_HEIGHT, WALL_THICK),
-				CFrame.new((a + b) / 2, WALL_HEIGHT / 2, z),
-				WALL_COLOR,
-				Enum.Material.Concrete
-			)
-		end
-	end
-	for _, cx in doorCenters do
-		local lintelHeight = WALL_HEIGHT - DOOR_HEIGHT
-		block(
-			parent,
-			"Lintel",
-			Vector3.new(DOOR_WIDTH, lintelHeight, WALL_THICK),
-			CFrame.new(cx, DOOR_HEIGHT + lintelHeight / 2, z),
-			WALL_COLOR,
-			Enum.Material.Concrete
-		)
-	end
+	Build.wall(parent, "X", z, x0, x1, gaps, WALL_COLOR, Enum.Material.Concrete)
 end
 
--- A wall along the Z axis at x, from z0 to z1 (no doors).
 local function wallAlongZ(parent: Instance, x: number, z0: number, z1: number)
-	block(
-		parent,
-		"Wall",
-		Vector3.new(WALL_THICK, WALL_HEIGHT, math.abs(z1 - z0)),
-		CFrame.new(x, WALL_HEIGHT / 2, (z0 + z1) / 2),
-		WALL_COLOR,
-		Enum.Material.Concrete
-	)
+	Build.wall(parent, "Z", x, z0, z1, {}, WALL_COLOR, Enum.Material.Concrete)
 end
 
 local function door(parent: Instance, cx: number, z: number, index: number)
-	local model = Instance.new("Model")
-	model.Name = "Door" .. index
-
-	local panel = block(
-		model,
-		"Panel",
-		Vector3.new(DOOR_WIDTH - 0.2, DOOR_HEIGHT - 0.1, 0.35),
-		CFrame.new(cx, (DOOR_HEIGHT - 0.1) / 2, z),
-		DOOR_COLOR,
-		Enum.Material.Wood
-	)
-	-- A handle so you can tell which way is "door".
-	local handle = block(
-		model,
-		"Handle",
-		Vector3.new(0.5, 0.15, 0.6),
-		panel.CFrame * CFrame.new(DOOR_WIDTH / 2 - 0.7, -0.3, 0),
-		Color3.fromRGB(190, 170, 110),
-		Enum.Material.Metal
-	)
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = panel
-	weld.Part1 = handle
-	weld.Parent = panel
-	handle.Anchored = false
-	handle.CanCollide = false
-	handle.Massless = true
-
-	model.PrimaryPart = panel
-	model:SetAttribute("Open", false)
-	model:SetAttribute("ClosedCFrame", panel.CFrame)
-	CollectionService:AddTag(model, Config.DoorTag)
-	model.Parent = parent
-
-	-- Frame trim around the doorway, both sides of the wall.
-	for _, side in { -1, 1 } do
-		local face = z + side * (WALL_THICK / 2 + 0.1)
-		block(
-			parent,
-			"Trim",
-			Vector3.new(0.4, DOOR_HEIGHT, 0.2),
-			CFrame.new(cx - DOOR_WIDTH / 2 - 0.2, DOOR_HEIGHT / 2, face),
-			TRIM_COLOR
-		)
-		block(
-			parent,
-			"Trim",
-			Vector3.new(0.4, DOOR_HEIGHT, 0.2),
-			CFrame.new(cx + DOOR_WIDTH / 2 + 0.2, DOOR_HEIGHT / 2, face),
-			TRIM_COLOR
-		)
-		block(
-			parent,
-			"Trim",
-			Vector3.new(DOOR_WIDTH + 0.8, 0.4, 0.2),
-			CFrame.new(cx, DOOR_HEIGHT + 0.2, face),
-			TRIM_COLOR
-		)
-	end
-end
-
-local function lamp(parent: Instance, position: Vector3, range: number)
-	local fixture = block(
-		parent,
-		"Lamp",
-		Vector3.new(3, 0.2, 0.8),
-		CFrame.new(position.X, WALL_HEIGHT - 0.1, position.Z),
-		Color3.fromRGB(255, 240, 210),
-		Enum.Material.Neon
-	)
-	fixture.CanCollide = false
-	local light = Instance.new("PointLight")
-	light.Range = range
-	light.Brightness = 1.4
-	light.Color = Color3.fromRGB(255, 226, 180)
-	light.Shadows = true
-	light.Parent = fixture
-end
-
-local function crate(parent: Instance, position: Vector3, size: number)
-	block(
-		parent,
-		"Crate",
-		Vector3.new(size, size, size),
-		CFrame.new(position.X, size / 2, position.Z) * CFrame.Angles(0, math.rad((position.X * 7) % 20 - 10), 0),
-		CRATE_COLOR,
-		Enum.Material.WoodPlanks
-	)
+	local doorway = Build.doorwayCFrame("X", z, cx)
+	Build.door(parent, doorway, "Door" .. index)
+	Build.doorTrim(parent, doorway)
 end
 
 -- Something different in each room so every kind of movement can be tried.
@@ -364,19 +221,7 @@ function TestMap.build(onResetPad: () -> ())
 		Enum.Material.Neon
 	)
 	pad.CanCollide = false
-	local billboard = Instance.new("BillboardGui")
-	billboard.Size = UDim2.fromOffset(140, 30)
-	billboard.StudsOffset = Vector3.new(0, 2.5, 0)
-	billboard.AlwaysOnTop = false
-	billboard.Parent = pad
-	local text = Instance.new("TextLabel")
-	text.Size = UDim2.fromScale(1, 1)
-	text.BackgroundTransparency = 1
-	text.TextColor3 = Color3.fromRGB(80, 220, 120)
-	text.Font = Enum.Font.GothamBold
-	text.TextSize = 16
-	text.Text = "RESET DOORS"
-	text.Parent = billboard
+	Build.sign(pad, "RESET DOORS", Color3.fromRGB(80, 220, 120))
 
 	local cooldown = false
 	pad.Touched:Connect(function(hit)
