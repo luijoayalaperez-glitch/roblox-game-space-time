@@ -126,9 +126,9 @@ function Furniture.stripLight(parent: Instance, position: Vector3, along: "X" | 
 	strip.CastShadow = false
 	local light = Instance.new("SurfaceLight")
 	light.Face = Enum.NormalId.Bottom
-	light.Angle = 110
-	light.Range = 20
-	light.Brightness = 1.2
+	light.Angle = 120
+	light.Range = 24
+	light.Brightness = 1.1
 	light.Color = color
 	light.Shadows = shadows
 	light.Parent = strip

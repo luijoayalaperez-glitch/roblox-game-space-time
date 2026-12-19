@@ -67,7 +67,7 @@ local THEMES: { Theme } = {
 		ceiling = Color3.fromRGB(56, 58, 54),
 		door = Color3.fromRGB(104, 80, 58),
 		light = Color3.fromRGB(214, 232, 222),
-		ambient = Color3.fromRGB(30, 34, 30),
+		ambient = Color3.fromRGB(40, 46, 40),
 	},
 	{
 		name = "Apartments",
@@ -78,7 +78,7 @@ local THEMES: { Theme } = {
 		ceiling = Color3.fromRGB(110, 108, 102),
 		door = Color3.fromRGB(52, 78, 82),
 		light = Color3.fromRGB(255, 226, 180),
-		ambient = Color3.fromRGB(40, 42, 48),
+		ambient = Color3.fromRGB(46, 46, 52),
 	},
 	{
 		name = "Warehouse",
@@ -89,7 +89,7 @@ local THEMES: { Theme } = {
 		ceiling = Color3.fromRGB(70, 70, 72),
 		door = Color3.fromRGB(116, 44, 38),
 		light = Color3.fromRGB(255, 196, 130),
-		ambient = Color3.fromRGB(36, 34, 32),
+		ambient = Color3.fromRGB(44, 40, 36),
 	},
 }
 
@@ -630,6 +630,7 @@ function FloorGen.build(parent: Instance, floorNumber: number, rng: Random): Flo
 	Lighting.FogColor = Color3.fromRGB(20, 22, 26)
 	Lighting.FogStart = 60
 	Lighting.FogEnd = 240
+	Build.clearAtmosphere()
 
 	root.Parent = parent
 

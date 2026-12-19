@@ -194,6 +194,18 @@ function Build.crate(parent: Instance, position: Vector3, size: number, yaw: num
 	)
 end
 
+-- New Studio places come with an Atmosphere that fills indoor scenes with
+-- haze. At night that haze turns everything black, so thin it right out.
+function Build.clearAtmosphere()
+	for _, item in game:GetService("Lighting"):GetChildren() do
+		if item:IsA("Atmosphere") then
+			item.Density = 0
+			item.Haze = 0
+			item.Glare = 0
+		end
+	end
+end
+
 -- Floating text above a part.
 function Build.sign(part: BasePart, text: string, color: Color3, height: number?): TextLabel
 	local billboard = Instance.new("BillboardGui")

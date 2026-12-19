@@ -1524,9 +1524,9 @@ local Gun = (function()
 			local reloadDip = if Gun.state.reloading then 0.5 else 0
 
 			local offset = CFrame.new(
-				0.85 + math.sin(bobTime * 4.5) * 0.04 * bob,
-				-0.85 - math.abs(math.cos(bobTime * 4.5)) * 0.05 * bob - reloadDip,
-				-1.9 + recoil * 0.25
+				1.0 + math.sin(bobTime * 4.5) * 0.04 * bob,
+				-1.05 - math.abs(math.cos(bobTime * 4.5)) * 0.05 * bob - reloadDip,
+				-2.7 + recoil * 0.25
 			) * CFrame.Angles(math.rad(recoil * 7 + reloadDip * 40), 0, 0)
 
 			model:PivotTo(camera.CFrame * offset)

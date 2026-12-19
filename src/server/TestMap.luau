@@ -118,6 +118,7 @@ local function setupLighting()
 	Lighting.FogColor = Color3.fromRGB(20, 22, 26)
 	Lighting.FogStart = 60
 	Lighting.FogEnd = 220
+	Build.clearAtmosphere()
 end
 
 function TestMap.build(onResetPad: () -> ())

@@ -1203,6 +1203,18 @@ local Build = (function()
 		)
 	end
 
+	-- New Studio places come with an Atmosphere that fills indoor scenes with
+	-- haze. At night that haze turns everything black, so thin it right out.
+	function Build.clearAtmosphere()
+		for _, item in game:GetService("Lighting"):GetChildren() do
+			if item:IsA("Atmosphere") then
+				item.Density = 0
+				item.Haze = 0
+				item.Glare = 0
+			end
+		end
+	end
+
 	-- Floating text above a part.
 	function Build.sign(part: BasePart, text: string, color: Color3, height: number?): TextLabel
 		local billboard = Instance.new("BillboardGui")
@@ -1353,9 +1365,9 @@ local Furniture = (function()
 		strip.CastShadow = false
 		local light = Instance.new("SurfaceLight")
 		light.Face = Enum.NormalId.Bottom
-		light.Angle = 110
-		light.Range = 20
-		light.Brightness = 1.2
+		light.Angle = 120
+		light.Range = 24
+		light.Brightness = 1.1
 		light.Color = color
 		light.Shadows = shadows
 		light.Parent = strip
@@ -1484,6 +1496,7 @@ local TestMap = (function()
 		Lighting.FogColor = Color3.fromRGB(20, 22, 26)
 		Lighting.FogStart = 60
 		Lighting.FogEnd = 220
+		Build.clearAtmosphere()
 	end
 
 	function TestMap.build(onResetPad: () -> ())
@@ -1678,7 +1691,7 @@ local FloorGen = (function()
 			ceiling = Color3.fromRGB(56, 58, 54),
 			door = Color3.fromRGB(104, 80, 58),
 			light = Color3.fromRGB(214, 232, 222),
-			ambient = Color3.fromRGB(30, 34, 30),
+			ambient = Color3.fromRGB(40, 46, 40),
 		},
 		{
 			name = "Apartments",
@@ -1689,7 +1702,7 @@ local FloorGen = (function()
 			ceiling = Color3.fromRGB(110, 108, 102),
 			door = Color3.fromRGB(52, 78, 82),
 			light = Color3.fromRGB(255, 226, 180),
-			ambient = Color3.fromRGB(40, 42, 48),
+			ambient = Color3.fromRGB(46, 46, 52),
 		},
 		{
 			name = "Warehouse",
@@ -1700,7 +1713,7 @@ local FloorGen = (function()
 			ceiling = Color3.fromRGB(70, 70, 72),
 			door = Color3.fromRGB(116, 44, 38),
 			light = Color3.fromRGB(255, 196, 130),
-			ambient = Color3.fromRGB(36, 34, 32),
+			ambient = Color3.fromRGB(44, 40, 36),
 		},
 	}
 
@@ -2241,6 +2254,7 @@ local FloorGen = (function()
 		Lighting.FogColor = Color3.fromRGB(20, 22, 26)
 		Lighting.FogStart = 60
 		Lighting.FogEnd = 240
+		Build.clearAtmosphere()
 
 		root.Parent = parent
 
