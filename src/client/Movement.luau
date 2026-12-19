@@ -60,17 +60,29 @@ local lastSlideEnd = -math.huge
 local currentSpeed = M.WalkSpeed
 local lastVerticalVelocity = 0
 
+-- Roblox's own control module, if this place has it. Some places start
+-- without it (see BackupControls.luau), so never wait on it for long.
 local controls: any = nil
+local controlsChecked = false
 local function getControls(): any
-	if controls == nil then
-		local ok, playerModule = pcall(function()
-			return require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule") :: ModuleScript) :: any
-		end)
-		if ok and playerModule then
-			controls = playerModule:GetControls()
+	if not controlsChecked then
+		controlsChecked = true
+		local scripts = player:WaitForChild("PlayerScripts", 5)
+		local module = scripts and scripts:WaitForChild("PlayerModule", 4)
+		if module and module:IsA("ModuleScript") then
+			local ok, playerModule = pcall(require, module)
+			if ok and playerModule then
+				controls = (playerModule :: any):GetControls()
+			end
 		end
 	end
 	return controls
+end
+
+-- True once we know Roblox's control module is there.
+function Movement.hasDefaultControls(): boolean
+	getControls()
+	return controls ~= nil
 end
 
 local function wantsCrouch(): boolean
