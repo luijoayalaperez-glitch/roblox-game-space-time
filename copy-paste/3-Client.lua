@@ -30,6 +30,181 @@ local TimeScale = (function()
 	return TimeScale
 end)()
 
+-- ===== Animals =====
+local Animals = (function()
+	-- Chunky low-poly animals, built from plain blocks so they keep that old
+	-- console look. Each one is about 5 studs tall, stands with its feet at the
+	-- model's origin, and faces -Z (the way a CFrame looks).
+	--
+	-- Players wear one as a costume (server/Avatar.luau): duck cops by default.
+	-- The goat gang are the enemies (server/Enemies.luau).
+
+	local Animals = {}
+
+	type Kind = "Monkey" | "Duck" | "Sheep" | "Squirrel" | "Goat"
+
+	local NAVY = Color3.fromRGB(30, 36, 54)
+	local BLACK = Color3.fromRGB(22, 22, 26)
+	local WHITE = Color3.fromRGB(245, 245, 240)
+
+	-- Colour of the paws you see holding the gun in first person.
+	Animals.PawColor = {
+		Monkey = Color3.fromRGB(232, 206, 160),
+		Duck = Color3.fromRGB(150, 140, 125),
+		Sheep = BLACK,
+		Squirrel = Color3.fromRGB(200, 104, 44),
+		Goat = Color3.fromRGB(50, 44, 40),
+	} :: { [string]: Color3 }
+
+	type Builder = (add: (name: string, size: Vector3, position: Vector3, color: Color3, rotation: CFrame?) -> Part) -> ()
+
+	local function eyes(add, x: number, y: number, z: number, size: Vector3?, color: Color3?)
+		for _, side in { -1, 1 } do
+			add("Eye", size or Vector3.new(0.22, 0.3, 0.1), Vector3.new(side * x, y, z), color or BLACK)
+		end
+	end
+
+	local BUILDERS: { [string]: Builder } = {
+		Monkey = function(add)
+			local brown = Color3.fromRGB(122, 64, 32)
+			local beige = Animals.PawColor.Monkey
+			for _, side in { -1, 1 } do
+				add("Leg", Vector3.new(0.8, 1.2, 0.8), Vector3.new(side * 0.55, 0.6, 0), brown)
+				add("Arm", Vector3.new(0.6, 1.8, 0.6), Vector3.new(side * 1.45, 2.25, 0), brown)
+				add("Hand", Vector3.new(0.7, 0.5, 0.7), Vector3.new(side * 1.45, 1.15, 0), beige)
+				add("Ear", Vector3.new(0.3, 0.8, 0.7), Vector3.new(side * 1.15, 4.2, 0), beige)
+				add("Blush", Vector3.new(0.25, 0.14, 0.1), Vector3.new(side * 0.55, 3.9, -1.0), Color3.fromRGB(236, 150, 150))
+			end
+			add("Body", Vector3.new(2.2, 2.0, 1.6), Vector3.new(0, 2.2, 0), brown)
+			add("Vest", Vector3.new(2.35, 1.3, 1.75), Vector3.new(0, 2.4, 0), NAVY)
+			add("Head", Vector3.new(2.0, 1.8, 1.8), Vector3.new(0, 4.1, 0), brown)
+			add("Face", Vector3.new(1.5, 1.2, 0.2), Vector3.new(0, 3.95, -0.85), beige)
+			eyes(add, 0.32, 4.25, -0.98)
+			add("Mouth", Vector3.new(0.5, 0.1, 0.1), Vector3.new(0, 3.65, -0.98), Color3.fromRGB(90, 40, 30))
+			add("Cap", Vector3.new(2.1, 0.4, 1.9), Vector3.new(0, 5.15, 0), NAVY)
+			add("Brim", Vector3.new(2.1, 0.15, 0.8), Vector3.new(0, 5.0, -1.25), NAVY)
+		end,
+
+		Duck = function(add)
+			local grey = Animals.PawColor.Duck
+			local orange = Color3.fromRGB(236, 140, 40)
+			for _, side in { -1, 1 } do
+				add("Leg", Vector3.new(0.25, 0.9, 0.25), Vector3.new(side * 0.5, 0.45, 0), orange)
+				add("Foot", Vector3.new(0.7, 0.12, 0.9), Vector3.new(side * 0.5, 0.06, -0.25), orange)
+				add("Wing", Vector3.new(0.3, 1.2, 2.0), Vector3.new(side * 1.3, 2.0, 0.1), grey)
+				add("Eye", Vector3.new(0.1, 0.22, 0.22), Vector3.new(side * 0.66, 3.95, -0.95), BLACK)
+			end
+			add("Body", Vector3.new(2.4, 1.9, 2.8), Vector3.new(0, 1.85, 0.1), grey)
+			add("Chest", Vector3.new(2.2, 1.2, 0.4), Vector3.new(0, 1.9, -1.25), Color3.fromRGB(112, 70, 50))
+			add("Vest", Vector3.new(2.5, 1.1, 3.1), Vector3.new(0, 2.05, 0.05), NAVY)
+			add("Badge", Vector3.new(0.4, 0.4, 0.1), Vector3.new(-0.55, 2.2, -1.53), Color3.fromRGB(230, 190, 70))
+			add("Neck", Vector3.new(1.1, 0.2, 1.1), Vector3.new(0, 3.0, -0.6), WHITE)
+			add("Head", Vector3.new(1.3, 1.4, 1.4), Vector3.new(0, 3.75, -0.6), Color3.fromRGB(40, 112, 62))
+			add("Beak", Vector3.new(0.8, 0.3, 0.9), Vector3.new(0, 3.55, -1.6), Color3.fromRGB(232, 192, 60))
+			add("Cap", Vector3.new(1.4, 0.3, 1.5), Vector3.new(0, 4.6, -0.6), NAVY)
+		end,
+
+		Sheep = function(add)
+			for _, x in { -1, 1 } do
+				for _, z in { -1, 1 } do
+					add("Leg", Vector3.new(0.5, 1.2, 0.5), Vector3.new(x * 0.7, 0.6, z * 0.8), BLACK)
+				end
+				add("Ear", Vector3.new(0.7, 0.3, 0.4), Vector3.new(x * 0.95, 3.9, -1.7), BLACK)
+				add("Pupil", Vector3.new(0.14, 0.18, 0.1), Vector3.new(x * 0.32, 3.78, -2.5), BLACK)
+			end
+			add("Wool", Vector3.new(2.8, 2.4, 3.0), Vector3.new(0, 2.4, 0), Color3.fromRGB(226, 232, 245))
+			add("Vest", Vector3.new(2.9, 1.0, 3.1), Vector3.new(0, 2.3, 0), NAVY)
+			add("Head", Vector3.new(1.3, 1.5, 1.3), Vector3.new(0, 3.6, -1.8), BLACK)
+			eyes(add, 0.32, 3.8, -2.46, Vector3.new(0.32, 0.26, 0.1), WHITE)
+			add("Cap", Vector3.new(1.4, 0.35, 1.4), Vector3.new(0, 4.5, -1.8), NAVY)
+		end,
+
+		Squirrel = function(add)
+			local orange = Animals.PawColor.Squirrel
+			local cream = Color3.fromRGB(240, 222, 182)
+			for _, side in { -1, 1 } do
+				add("Leg", Vector3.new(0.7, 1.0, 0.8), Vector3.new(side * 0.5, 0.5, 0), orange)
+				add("Arm", Vector3.new(0.5, 1.4, 0.5), Vector3.new(side * 1.2, 2.3, -0.1), orange)
+				add("Ear", Vector3.new(0.35, 0.6, 0.3), Vector3.new(side * 0.55, 5.0, 0), orange)
+			end
+			add("Body", Vector3.new(1.9, 2.2, 1.6), Vector3.new(0, 2.1, 0), orange)
+			add("Belly", Vector3.new(1.3, 1.6, 0.2), Vector3.new(0, 2.0, -0.82), cream)
+			add("Vest", Vector3.new(2.0, 1.2, 1.7), Vector3.new(0, 2.45, 0), NAVY)
+			add("Head", Vector3.new(1.7, 1.6, 1.6), Vector3.new(0, 3.95, 0), orange)
+			add("Muzzle", Vector3.new(0.9, 0.6, 0.3), Vector3.new(0, 3.7, -0.9), cream)
+			eyes(add, 0.45, 4.15, -0.82, Vector3.new(0.25, 0.3, 0.1))
+			add("Tail", Vector3.new(1.4, 3.2, 1.2), Vector3.new(0, 2.9, 1.5), orange, CFrame.Angles(math.rad(-15), 0, 0))
+			add("TailTip", Vector3.new(1.5, 1.2, 1.4), Vector3.new(0, 4.6, 2.05), orange)
+			add("Cap", Vector3.new(1.75, 0.35, 1.65), Vector3.new(0, 4.85, 0), NAVY)
+		end,
+
+		-- The enemy: a gang goat with a red bandana.
+		Goat = function(add)
+			local coat = Color3.fromRGB(226, 220, 206)
+			local tan = Color3.fromRGB(196, 182, 156)
+			local hoof = Color3.fromRGB(50, 44, 40)
+			local horn = Color3.fromRGB(92, 86, 78)
+			for _, side in { -1, 1 } do
+				add("Leg", Vector3.new(0.6, 1.3, 0.7), Vector3.new(side * 0.5, 0.65, 0), tan)
+				add("Hoof", Vector3.new(0.65, 0.3, 0.75), Vector3.new(side * 0.5, 0.15, -0.02), hoof)
+				add("Arm", Vector3.new(0.55, 1.7, 0.55), Vector3.new(side * 1.3, 2.5, 0), coat)
+				add("Hand", Vector3.new(0.6, 0.35, 0.6), Vector3.new(side * 1.3, 1.55, 0), hoof)
+				add("Eye", Vector3.new(0.1, 0.3, 0.3), Vector3.new(side * 0.66, 4.55, -0.55), Color3.fromRGB(236, 196, 60))
+				-- Goats have sideways pupils.
+				add("Pupil", Vector3.new(0.12, 0.08, 0.24), Vector3.new(side * 0.67, 4.55, -0.55), BLACK)
+				add("Ear", Vector3.new(0.8, 0.25, 0.4), Vector3.new(side * 0.95, 4.45, 0), tan, CFrame.Angles(0, 0, side * -0.4))
+				add("Horn", Vector3.new(0.3, 1.1, 0.3), Vector3.new(side * 0.4, 5.3, 0.3), horn, CFrame.Angles(math.rad(35), 0, 0))
+				add("Horn", Vector3.new(0.25, 0.6, 0.25), Vector3.new(side * 0.4, 5.62, 0.9), horn, CFrame.Angles(math.rad(85), 0, 0))
+			end
+			add("Body", Vector3.new(2.0, 2.2, 1.6), Vector3.new(0, 2.4, 0), coat)
+			add("Bandana", Vector3.new(2.05, 0.35, 1.65), Vector3.new(0, 3.5, 0), Color3.fromRGB(190, 40, 40))
+			add("Head", Vector3.new(1.3, 1.4, 1.7), Vector3.new(0, 4.35, -0.2), coat)
+			add("Snout", Vector3.new(1.0, 0.8, 0.8), Vector3.new(0, 4.05, -1.2), tan)
+			add("Nose", Vector3.new(0.5, 0.2, 0.1), Vector3.new(0, 4.25, -1.62), hoof)
+			add("Beard", Vector3.new(0.4, 0.6, 0.3), Vector3.new(0, 3.5, -1.3), tan)
+			add("Gun", Vector3.new(0.3, 0.45, 1.4), Vector3.new(1.3, 2.0, -0.9), BLACK)
+		end,
+	}
+
+	function Animals.kinds(): { string }
+		local list = {}
+		for kind in BUILDERS do
+			table.insert(list, kind)
+		end
+		table.sort(list)
+		return list
+	end
+
+	-- Build an animal. Every part is anchored and unwelded; callers weld or move it.
+	function Animals.build(kind: string): Model
+		local builder = BUILDERS[kind] or BUILDERS.Monkey
+		local model = Instance.new("Model")
+		model.Name = kind
+
+		local function add(name: string, size: Vector3, position: Vector3, color: Color3, rotation: CFrame?): Part
+			local part = Instance.new("Part")
+			part.Name = name
+			part.Size = size
+			part.CFrame = CFrame.new(position) * (rotation or CFrame.identity)
+			part.Color = color
+			part.Material = Enum.Material.SmoothPlastic
+			part.TopSurface = Enum.SurfaceType.Smooth
+			part.BottomSurface = Enum.SurfaceType.Smooth
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanTouch = false
+			part.Parent = model
+			return part
+		end
+
+		builder(add)
+		model.WorldPivot = CFrame.identity
+		return model
+	end
+
+	return Animals
+end)()
+
 -- ===== Movement =====
 local Movement = (function()
 	-- First-person movement: walk, sprint, crouch, slide, and landing.
@@ -379,7 +554,7 @@ local Hud = (function()
 		help.Name = "Controls"
 		help.AnchorPoint = Vector2.new(0, 1)
 		help.Position = UDim2.new(0, 16, 1, -16)
-		help.Size = UDim2.fromOffset(300, 110)
+		help.Size = UDim2.fromOffset(300, 140)
 		help.BackgroundTransparency = 1
 		help.TextColor3 = Color3.fromRGB(220, 220, 220)
 		help.TextTransparency = 0.25
@@ -388,7 +563,7 @@ local Hud = (function()
 		help.Font = Enum.Font.Gotham
 		help.TextSize = 14
 		help.Text =
-			"WASD  move\nShift  sprint\nCtrl (hold) / C (toggle)  crouch\nCrouch while sprinting  slide\nSpace  jump (keeps slide speed)\nF  kick door"
+			"WASD  move\nShift  sprint\nCtrl (hold) / C (toggle)  crouch\nCrouch while sprinting  slide\nSpace  jump (keeps slide speed)\nF  kick door\nClick  shoot    R  reload"
 		help.Parent = gui
 	end
 
@@ -671,8 +846,8 @@ end)()
 
 -- ===== LevelHud =====
 local LevelHud = (function()
-	-- Tower HUD: floor number, rooms cleared, floor timer, "floor clear" banners,
-	-- the fade between floors, and the results screen at the top of the tower.
+	-- Tower HUD: floor number, rooms cleared, goats left, health, floor timer,
+	-- banners, the fade between floors, and the results screen at the top.
 	-- It reads the attributes and events that server/Levels.luau sends.
 
 	local Players = game:GetService("Players")
@@ -742,7 +917,7 @@ local LevelHud = (function()
 		local panel = Instance.new("Frame")
 		panel.Name = "FloorPanel"
 		panel.Position = UDim2.fromOffset(18, 64)
-		panel.Size = UDim2.fromOffset(260, 96)
+		panel.Size = UDim2.fromOffset(260, 118)
 		panel.BackgroundTransparency = 1
 		panel.Parent = gui
 
@@ -763,8 +938,13 @@ local LevelHud = (function()
 			Size = UDim2.new(1, 0, 0, 20),
 			TextSize = 17,
 		})
-		local goalLabel = label(panel, "Goal", {
+		local enemiesLabel = label(panel, "Enemies", {
 			Position = UDim2.fromOffset(0, 74),
+			Size = UDim2.new(1, 0, 0, 20),
+			TextSize = 17,
+		})
+		local goalLabel = label(panel, "Goal", {
+			Position = UDim2.fromOffset(0, 96),
 			Size = UDim2.new(1, 0, 0, 18),
 			Font = Enum.Font.Gotham,
 			TextSize = 14,
@@ -843,7 +1023,7 @@ local LevelHud = (function()
 		local results = label(gui, "Results", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(420, 320),
+			Size = UDim2.fromOffset(420, 360),
 			BackgroundColor3 = Color3.fromRGB(12, 12, 15),
 			BackgroundTransparency = 0.2,
 			Font = Enum.Font.GothamBold,
@@ -864,20 +1044,78 @@ local LevelHud = (function()
 			themeLabel.Text = string.upper(attr("FloorTheme", ""))
 			local roomsCleared, roomsTotal = attr("RoomsCleared", 0), attr("RoomsTotal", 0)
 			roomsLabel.Text = string.format("ROOMS CLEARED  %d / %d", roomsCleared, roomsTotal)
+			local goats = attr("EnemiesLeft", 0)
+			enemiesLabel.Text = if goats > 0 then string.format("GOATS LEFT  %d", goats) else "NO GOATS LEFT"
+			enemiesLabel.TextColor3 = if goats > 0 then Color3.fromRGB(255, 120, 90) else GREEN
 			if attr("ExitOpen", false) then
 				goalLabel.Text = "Floor clear: get to the stairs"
 				goalLabel.TextColor3 = GREEN
 				roomsLabel.TextColor3 = GREEN
 			else
-				goalLabel.Text = "Clear every room"
+				goalLabel.Text = "Take down every goat, check every room"
 				goalLabel.TextColor3 = AMBER
 				roomsLabel.TextColor3 = WHITE
 			end
 		end
-		for _, name in { "Floor", "FloorCount", "FloorTheme", "RoomsCleared", "RoomsTotal", "ExitOpen" } do
+		for _, name in { "Floor", "FloorCount", "FloorTheme", "RoomsCleared", "RoomsTotal", "ExitOpen", "EnemiesLeft" } do
 			ReplicatedStorage:GetAttributeChangedSignal(name):Connect(refresh)
 		end
 		refresh()
+
+		-- Bottom left: health bar. Getting hit flashes the screen edges red.
+		local healthBack = Instance.new("Frame")
+		healthBack.Name = "Health"
+		healthBack.AnchorPoint = Vector2.new(0.5, 1)
+		healthBack.Position = UDim2.new(0.5, 0, 1, -26)
+		healthBack.Size = UDim2.fromOffset(260, 14)
+		healthBack.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
+		healthBack.BackgroundTransparency = 0.3
+		healthBack.BorderSizePixel = 0
+		healthBack.Parent = gui
+		local healthFill = Instance.new("Frame")
+		healthFill.Size = UDim2.fromScale(1, 1)
+		healthFill.BackgroundColor3 = GREEN
+		healthFill.BorderSizePixel = 0
+		healthFill.Parent = healthBack
+
+		local hurt = Instance.new("Frame")
+		hurt.Name = "Hurt"
+		hurt.Size = UDim2.fromScale(1, 1)
+		hurt.BackgroundTransparency = 1
+		hurt.Parent = gui
+		local hurtStroke = Instance.new("UIStroke")
+		hurtStroke.Color = Color3.fromRGB(220, 30, 30)
+		hurtStroke.Thickness = 60
+		hurtStroke.Transparency = 1
+		hurtStroke.Parent = hurt
+
+		local function watchHealth(character: Model)
+			local humanoid = character:WaitForChild("Humanoid", 10)
+			if not humanoid or not humanoid:IsA("Humanoid") then
+				return
+			end
+			local last = humanoid.Health
+			local function update()
+				local fraction = math.clamp(humanoid.Health / humanoid.MaxHealth, 0, 1)
+				healthFill.Size = UDim2.fromScale(fraction, 1)
+				healthFill.BackgroundColor3 = if fraction > 0.5
+					then GREEN
+					elseif fraction > 0.25 then AMBER
+					else Color3.fromRGB(255, 80, 70)
+				if humanoid.Health < last then
+					hurtStroke.Transparency = 0.3
+					tween(hurtStroke, 0.5, { Transparency = 1 })
+				end
+				last = humanoid.Health
+			end
+			humanoid.HealthChanged:Connect(update)
+			update()
+		end
+		local localPlayer = Players.LocalPlayer
+		localPlayer.CharacterAdded:Connect(watchHealth)
+		if localPlayer.Character then
+			task.spawn(watchHealth, localPlayer.Character)
+		end
 
 		RunService.RenderStepped:Connect(function()
 			local startedAt = attr("FloorStartedAt", 0)
@@ -898,7 +1136,7 @@ local LevelHud = (function()
 			results.Visible = false
 			fade.BackgroundTransparency = 0
 			title.Text = if floorNumber == count then "TOP FLOOR" else "FLOOR " .. floorNumber
-			subtitle.Text = string.upper(theme) .. "  ·  CLEAR EVERY ROOM, THEN TAKE THE STAIRS"
+			subtitle.Text = string.upper(theme) .. "  ·  TAKE DOWN THE GOATS, THEN TAKE THE STAIRS"
 			title.TextTransparency = 0
 			subtitle.TextTransparency = 0
 			tween(fade, L.FadeTime * 1.5, { BackgroundTransparency = 1 })
@@ -908,14 +1146,22 @@ local LevelHud = (function()
 			end)
 		end
 
-		local function towerCleared(totalTime: number, floorTimes: { number }, doorsKicked: number)
+		local function towerCleared(
+			totalTime: number,
+			floorTimes: { number },
+			doorsKicked: number,
+			kills: number,
+			restarts: number
+		)
 			local lines = { "TOWER CLEARED", "" }
 			for i, seconds in floorTimes do
 				table.insert(lines, string.format("Floor %d     %s", i, formatTime(seconds)))
 			end
 			table.insert(lines, "")
 			table.insert(lines, "Total time     " .. formatTime(totalTime))
+			table.insert(lines, "Goats taken down     " .. kills)
 			table.insert(lines, "Doors kicked     " .. doorsKicked)
+			table.insert(lines, "Times you went down     " .. restarts)
 			table.insert(lines, "")
 			table.insert(lines, "A new tower starts in a moment...")
 			results.Text = table.concat(lines, "\n")
@@ -934,6 +1180,8 @@ local LevelHud = (function()
 				showBanner(string.format("ROOM CLEAR  %d / %d", roomsCleared, roomsTotal), WHITE, 1)
 			elseif kind == "ExitOpen" then
 				showBanner("FLOOR CLEAR: GET TO THE STAIRS", GREEN, 2.5)
+			elseif kind == "Down" then
+				showBanner("YOU'RE DOWN: RESTARTING THE FLOOR", Color3.fromRGB(255, 80, 70), Config.Player.RestartDelay)
 			elseif kind == "TowerCleared" then
 				towerCleared(...)
 			end
@@ -941,6 +1189,358 @@ local LevelHud = (function()
 	end
 
 	return LevelHud
+end)()
+
+-- ===== Gun =====
+local Gun = (function()
+	-- Your gun: click to shoot, R to reload. In first person you see your
+	-- animal's paws (wing tips for a duck) holding a chunky pistol.
+	-- Shots feel instant here; the server re-checks them and deals the damage.
+
+	local Players = game:GetService("Players")
+	local ReplicatedStorage = game:GetService("ReplicatedStorage")
+	local RunService = game:GetService("RunService")
+	local SoundService = game:GetService("SoundService")
+	local UserInputService = game:GetService("UserInputService")
+	local Workspace = game:GetService("Workspace")
+
+
+	local G = Config.Gun
+	local player = Players.LocalPlayer
+
+	local Gun = {}
+
+	Gun.state = {
+		ammo = G.Magazine,
+		reloading = false,
+	}
+
+	local lastShot = -math.huge
+	local triggerHeld = false
+	local recoil = 0 -- 0..1, kicks the viewmodel back
+	local bobTime = 0
+
+	local viewmodel: Model? = nil
+	local muzzle: BasePart? = nil
+	local flash: BasePart? = nil
+	local ammoLabel: TextLabel? = nil
+	local hitMarker: Frame? = nil
+
+	local SHOT_SOUND = "rbxasset://sounds/paintball.wav"
+	local RELOAD_SOUND = "rbxasset://sounds/clickfast.wav"
+	local HIT_SOUND = "rbxasset://sounds/electronicpingshort.wav"
+
+	local function playLocal(id: string, speed: number, volume: number)
+		local sound = Instance.new("Sound")
+		sound.SoundId = id
+		sound.PlaybackSpeed = speed
+		sound.Volume = volume
+		sound.Parent = SoundService
+		sound:Play()
+		task.delay(2, function()
+			sound:Destroy()
+		end)
+	end
+
+	local function part(parent: Instance, name: string, size: Vector3, cframe: CFrame, color: Color3, material: Enum.Material?): Part
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Size = size
+		p.CFrame = cframe
+		p.Color = color
+		p.Material = material or Enum.Material.SmoothPlastic
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Parent = parent
+		return p
+	end
+
+	-- The paws and pistol, built around the origin. Moved in front of the camera every frame.
+	local function buildViewmodel(): Model
+		local model = Instance.new("Model")
+		model.Name = "Viewmodel"
+		local kind = Config.PlayerAnimal
+		local paw = Animals.PawColor[kind] or Animals.PawColor.Duck
+		local gunColor = Color3.fromRGB(34, 36, 42)
+
+		part(model, "Slide", Vector3.new(0.32, 0.32, 1.5), CFrame.new(0, 0.18, -0.45), gunColor, Enum.Material.Metal)
+		part(model, "Grip", Vector3.new(0.28, 0.65, 0.38), CFrame.new(0, -0.22, 0.1) * CFrame.Angles(math.rad(-12), 0, 0), gunColor)
+		part(model, "Sight", Vector3.new(0.08, 0.08, 0.1), CFrame.new(0, 0.38, -1.1), Color3.fromRGB(255, 196, 64), Enum.Material.Neon)
+		muzzle = part(model, "Muzzle", Vector3.new(0.1, 0.1, 0.1), CFrame.new(0, 0.18, -1.25), gunColor)
+		local f = part(model, "Flash", Vector3.new(0.45, 0.45, 0.6), CFrame.new(0, 0.18, -1.55), Color3.fromRGB(255, 220, 120), Enum.Material.Neon)
+		f.Transparency = 1
+		flash = f
+
+		-- Right paw on the grip, left paw cupping it. A duck gets flat wing tips.
+		local pawSize = if kind == "Duck" then Vector3.new(0.5, 0.32, 0.9) else Vector3.new(0.5, 0.5, 0.6)
+		part(model, "RightPaw", pawSize, CFrame.new(0.12, -0.25, 0.25), paw)
+		part(model, "LeftPaw", pawSize, CFrame.new(-0.25, -0.2, 0.05) * CFrame.Angles(0, math.rad(25), 0), paw)
+		-- Navy sleeves so it reads as a cop uniform.
+		local navy = Color3.fromRGB(30, 36, 54)
+		part(model, "RightSleeve", Vector3.new(0.55, 0.55, 1.4), CFrame.new(0.3, -0.45, 1.05) * CFrame.Angles(math.rad(10), math.rad(-8), 0), navy)
+		part(model, "LeftSleeve", Vector3.new(0.55, 0.55, 1.4), CFrame.new(-0.6, -0.4, 0.8) * CFrame.Angles(math.rad(10), math.rad(30), 0), navy)
+
+		model.WorldPivot = CFrame.identity
+		return model
+	end
+
+	local function tracer(from: Vector3, to: Vector3)
+		local length = (to - from).Magnitude
+		if length < 0.5 then
+			return
+		end
+		local beam = part(
+			Workspace,
+			"Tracer",
+			Vector3.new(0.08, 0.08, length),
+			CFrame.lookAt(from, to) * CFrame.new(0, 0, -length / 2),
+			Color3.fromRGB(255, 230, 150),
+			Enum.Material.Neon
+		)
+		beam.Transparency = 0.3
+		task.delay(0.05, function()
+			beam:Destroy()
+		end)
+	end
+
+	local function spark(at: Vector3)
+		local s = part(Workspace, "Spark", Vector3.new(0.35, 0.35, 0.35), CFrame.new(at), Color3.fromRGB(255, 200, 90), Enum.Material.Neon)
+		task.delay(0.08, function()
+			s:Destroy()
+		end)
+	end
+
+	local function updateAmmo()
+		if ammoLabel then
+			ammoLabel.Text = if Gun.state.reloading then "RELOADING..." else string.format("%d / %d", Gun.state.ammo, G.Magazine)
+			ammoLabel.TextColor3 = if Gun.state.ammo == 0 or Gun.state.reloading
+				then Color3.fromRGB(255, 120, 90)
+				else Color3.fromRGB(235, 235, 235)
+		end
+	end
+
+	local function reload()
+		if Gun.state.reloading or Gun.state.ammo == G.Magazine then
+			return
+		end
+		Gun.state.reloading = true
+		updateAmmo()
+		playLocal(RELOAD_SOUND, 0.8, 0.6)
+		task.delay(G.ReloadTime, function()
+			Gun.state.ammo = G.Magazine
+			Gun.state.reloading = false
+			playLocal(RELOAD_SOUND, 1.1, 0.6)
+			updateAmmo()
+		end)
+	end
+
+	local function alive(): boolean
+		local humanoid = Movement.state.humanoid
+		return humanoid ~= nil and humanoid.Health > 0
+	end
+
+	local function shoot()
+		if Gun.state.reloading or not alive() then
+			return
+		end
+		if Gun.state.ammo <= 0 then
+			reload()
+			return
+		end
+		local now = os.clock()
+		if now - lastShot < G.FireInterval then
+			return
+		end
+		lastShot = now
+		Gun.state.ammo -= 1
+		updateAmmo()
+
+		local camera = Workspace.CurrentCamera
+		local origin = camera.CFrame.Position
+		local direction = camera.CFrame.LookVector
+
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		local exclude: { Instance } = {}
+		if player.Character then
+			table.insert(exclude, player.Character)
+		end
+		if viewmodel then
+			table.insert(exclude, viewmodel)
+		end
+		params.FilterDescendantsInstances = exclude
+		local result = Workspace:Raycast(origin, direction * G.Range, params)
+		local hitPoint = if result then result.Position else origin + direction * G.Range
+
+		-- Feel it now.
+		recoil = 1
+		CameraFeel.punch(-2.2, (math.random() - 0.5) * 1.5)
+		playLocal(SHOT_SOUND, 1 + (math.random() - 0.5) * 0.1, 0.9)
+		if flash then
+			flash.Transparency = 0
+			task.delay(0.04, function()
+				if flash then
+					flash.Transparency = 1
+				end
+			end)
+		end
+		if muzzle then
+			tracer(muzzle.Position, hitPoint)
+		end
+		if result then
+			spark(hitPoint)
+		end
+
+		local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+		local remote = remotes and remotes:FindFirstChild("Shoot")
+		if remote and remote:IsA("RemoteEvent") then
+			remote:FireServer(origin, direction)
+		end
+
+		if Gun.state.ammo == 0 then
+			task.delay(0.25, reload)
+		end
+	end
+
+	local function showHit(killed: boolean, headshot: boolean)
+		playLocal(HIT_SOUND, if killed then 0.8 else 1.4, 0.5)
+		local marker = hitMarker
+		if not marker then
+			return
+		end
+		local color = if killed then Color3.fromRGB(255, 80, 70) else Color3.new(1, 1, 1)
+		for _, line in marker:GetChildren() do
+			if line:IsA("Frame") then
+				line.BackgroundColor3 = color
+			end
+		end
+		marker.Size = if headshot then UDim2.fromOffset(30, 30) else UDim2.fromOffset(22, 22)
+		marker.Visible = true
+		task.delay(0.12, function()
+			marker.Visible = false
+		end)
+	end
+
+	local function buildHud()
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "FloorbreakGun"
+		gui.ResetOnSpawn = false
+		gui.IgnoreGuiInset = true
+		gui.Parent = player:WaitForChild("PlayerGui")
+
+		local label = Instance.new("TextLabel")
+		label.Name = "Ammo"
+		label.AnchorPoint = Vector2.new(1, 1)
+		label.Position = UDim2.new(1, -24, 1, -22)
+		label.Size = UDim2.fromOffset(200, 36)
+		label.BackgroundTransparency = 1
+		label.Font = Enum.Font.GothamBlack
+		label.TextSize = 30
+		label.TextXAlignment = Enum.TextXAlignment.Right
+		label.Parent = gui
+		ammoLabel = label
+
+		-- An X that flashes on the crosshair when a shot lands.
+		local marker = Instance.new("Frame")
+		marker.Name = "HitMarker"
+		marker.AnchorPoint = Vector2.new(0.5, 0.5)
+		marker.Position = UDim2.fromScale(0.5, 0.5)
+		marker.Size = UDim2.fromOffset(22, 22)
+		marker.BackgroundTransparency = 1
+		marker.Visible = false
+		marker.Parent = gui
+		for _, angle in { 45, -45 } do
+			local line = Instance.new("Frame")
+			line.AnchorPoint = Vector2.new(0.5, 0.5)
+			line.Position = UDim2.fromScale(0.5, 0.5)
+			line.Size = UDim2.new(1, 0, 0, 2)
+			line.Rotation = angle
+			line.BorderSizePixel = 0
+			line.Parent = marker
+		end
+		hitMarker = marker
+		updateAmmo()
+	end
+
+	function Gun.start()
+		buildHud()
+
+		local model = buildViewmodel()
+		viewmodel = model
+		model.Parent = Workspace.CurrentCamera
+
+		UserInputService.InputBegan:Connect(function(input, gameProcessed)
+			if gameProcessed then
+				return
+			end
+			if input.UserInputType == Enum.UserInputType.MouseButton1 then
+				triggerHeld = true
+				shoot()
+			elseif input.KeyCode == G.ReloadKey then
+				reload()
+			end
+		end)
+		UserInputService.InputEnded:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 then
+				triggerHeld = false
+			end
+		end)
+
+		player.CharacterAdded:Connect(function()
+			Gun.state.ammo = G.Magazine
+			Gun.state.reloading = false
+			updateAmmo()
+		end)
+
+		RunService.RenderStepped:Connect(function(dt)
+			local camera = Workspace.CurrentCamera
+			if model.Parent ~= camera then
+				model.Parent = camera
+			end
+			-- Hold the trigger for semi-auto fire at the gun's pace.
+			if triggerHeld then
+				shoot()
+			end
+
+			recoil = math.max(0, recoil - dt * 9)
+			local speed = Movement.state.horizontalSpeed
+			bobTime += dt * (1 + speed / 6)
+			local bob = math.min(speed / 22, 1)
+			local reloadDip = if Gun.state.reloading then 0.5 else 0
+
+			local offset = CFrame.new(
+				0.85 + math.sin(bobTime * 4.5) * 0.04 * bob,
+				-0.85 - math.abs(math.cos(bobTime * 4.5)) * 0.05 * bob - reloadDip,
+				-1.9 + recoil * 0.25
+			) * CFrame.Angles(math.rad(recoil * 7 + reloadDip * 40), 0, 0)
+
+			model:PivotTo(camera.CFrame * offset)
+			-- Never let your own animal costume block the first-person view.
+			local costume = player.Character and player.Character:FindFirstChild("Costume")
+			if costume then
+				for _, p in costume:GetChildren() do
+					if p:IsA("BasePart") then
+						p.LocalTransparencyModifier = 1
+					end
+				end
+			end
+			local visible = alive()
+			for _, p in model:GetChildren() do
+				if p:IsA("BasePart") and p.Name ~= "Flash" then
+					p.LocalTransparencyModifier = if visible then 0 else 1
+				end
+			end
+		end)
+
+		local remotes = ReplicatedStorage:WaitForChild("Remotes")
+		local hit = remotes:WaitForChild("ShotHit") :: RemoteEvent
+		hit.OnClientEvent:Connect(showHit)
+	end
+
+	return Gun
 end)()
 
 -- ===== Main =====
@@ -952,4 +1552,5 @@ Movement.start()
 CameraFeel.start()
 Breach.start()
 task.spawn(LevelHud.start) -- waits for the server's tower events
+task.spawn(Gun.start) -- waits for the server's hit events
 SlowMoEffects.start() -- last: it may wait briefly for the server's sound group

@@ -1,8 +1,8 @@
 # Floorbreak (working title)
 
-A first-person breach-and-clear game for Roblox: you're a cop working your way
-through a tower block floor by floor, kicking doors and clearing rooms in slow
-motion.
+**Animal SWAT.** A first-person breach-and-clear game for Roblox: you're a
+chunky low-poly duck cop working your way up a tower block floor by floor,
+kicking doors and taking down the goat gang in slow motion.
 
 So far there's the movement (walking, sprinting, crouching, sliding, camera
 feel, kicking doors open with a burst of slow motion) and the **tower**: a run
@@ -11,9 +11,15 @@ of five floors, each one a freshly generated set of rooms.
 ## How a run works
 
 1. You arrive on **Floor 1** in a corner room.
-2. **Clear every room.** A room counts as cleared when you walk into it. The
-   top-left counter shows how many are left. Some doorways have doors to kick,
-   some are open.
+2. **Clear every room.** Goats stand guard in the rooms. A room is cleared
+   when every goat in it is down (an empty room clears when you walk in). The
+   top-left panel shows rooms cleared and goats left. Some doorways have doors
+   to kick, some are open.
+   - Goats that see you turn, take a moment, then shoot. Their bullets are
+     slow enough to see, and crawl in slow motion.
+   - Kicking a door makes nearby goats turn toward it, but the surprise
+     slows them down. That's your slow-motion window.
+   - If you go down, the floor restarts with the same layout.
 3. When the last room is clear the **stairs** (the glowing pad, red while
    locked) turn green. Step on them to go up a floor.
 4. Floors get bigger and have more doors as you climb. Each floor has its own
@@ -33,6 +39,8 @@ Everything here is original: our own name, look, and code.
 | Crouch while sprinting | Slide |
 | Space | Jump (jumping out of a slide keeps your speed) |
 | F | Kick the door you're looking at (starts slow motion) |
+| Left click | Shoot (hold to keep firing) |
+| R | Reload |
 
 To try movement on the old fixed test hallway instead, set
 `Config.Levels.Mode = "Sandbox"`. There, the green **RESET DOORS** pad next to the
@@ -84,6 +92,9 @@ slide length, head bob, camera tilt, field of view, slow-motion strength and
 length, how hard doors fly. The tower lives in `Config.Levels`: how many
 floors, how many rooms each has, how many doorways get doors, room sizes, and a
 `Seed` (set it to any number other than 0 to get the same tower every time).
+`Config.PlayerAnimal` picks your animal ("Duck", "Monkey", "Sheep" or
+"Squirrel"), `Config.Gun` tunes your pistol, and `Config.Enemies` tunes the
+goats: how many per room, how far they see, how fast they react and shoot.
 Change a value, save, and press Play again.
 
 ## How it's put together
@@ -93,9 +104,13 @@ src/
   shared/              -> ReplicatedStorage.Shared
     Config.luau          all tuning values
     TimeScale.luau       shared slow-motion clock
+    Animals.luau         the low-poly animals (duck, goat, monkey, sheep, squirrel)
   server/              -> ServerScriptService.Server
     Main.server.luau     starts everything, sets first-person camera
-    Levels.luau          the tower run: rooms cleared, stairs, next floor
+    Levels.luau          the tower run: rooms cleared, stairs, next floor, restarts
+    Avatar.luau          dresses each player as their animal
+    Enemies.luau         the goat gang: guarding, spotting you, shooting, falling over
+    Combat.luau          checks your shots and deals damage
     FloorGen.luau        builds one random floor (rooms, doorways, props)
     Build.luau           shared building pieces: walls, doors, lamps, signs
     TestMap.luau         the fixed test hallway (Sandbox mode)
@@ -108,7 +123,8 @@ src/
     SlowMoEffects.luau   colour, blur and sound pitch during slow motion
     Breach.luau          door targeting and the F key
     Hud.luau             crosshair, kick prompt, controls hint
-    LevelHud.luau        floor, rooms, timer, banners, fades, results
+    LevelHud.luau        floor, rooms, goats left, health, timer, banners, results
+    Gun.luau             your pistol: paws in first person, shots, reload, hit marker
 ```
 
 **Slow motion.** Roblox can't slow down its own physics, so the server keeps a
@@ -123,6 +139,6 @@ breach still feels in your control.
   can't crawl under things.
 - Slow motion is shared by everyone in the server, which suits single player
   and small co-op.
-- There are no enemies yet, so "clear a room" just means walk into it.
-  `isRoomClear` in `Levels.luau` is where enemies will plug in.
-- Floors are grey-box: plain blocks and colours, no models or textures yet.
+- Goats stand still and turn; they don't walk around or take cover yet.
+- The animals are rigid (no walk animation yet).
+- Floors are grey-box: plain blocks and colours, no textures yet.

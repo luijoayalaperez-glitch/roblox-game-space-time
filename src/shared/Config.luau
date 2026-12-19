@@ -91,6 +91,49 @@ Config.Levels = {
 	TowerClearedHold = 7, -- seconds the results screen shows before a new tower starts
 }
 
+-- Animal SWAT: who you play. The bad guys are always goats. "Monkey", "Duck", "Sheep" or "Squirrel".
+Config.PlayerAnimal = "Duck"
+
+-- Your gun.
+Config.Gun = {
+	Damage = 34, -- three body shots drop a goat
+	HeadshotMultiplier = 3, -- one shot to the head
+	FireInterval = 0.16, -- seconds between shots (real time, so you shoot fast in slow motion)
+	Magazine = 12,
+	ReloadTime = 1.1, -- seconds
+	ReloadKey = Enum.KeyCode.R,
+	Range = 300,
+}
+
+-- The goat gang (the bad guys).
+Config.Enemies = {
+	-- How many goats per room (not counting the room you arrive in).
+	-- min/max grow by PerFloorBonus each floor you climb, rounded down.
+	PerRoomMin = 0,
+	PerRoomMax = 1.5,
+	PerFloorBonus = 0.2,
+
+	Health = 100,
+	SightRange = 80, -- studs
+	SightAngle = 70, -- degrees either side of where they face
+	HearKickRange = 34, -- a kicked door this close alerts them
+	ReactionTime = 0.75, -- seconds from spotting you to first shot (game time: longer in slow motion)
+	KickReactionTime = 1.1, -- a breach surprises them, so they take longer
+	FireInterval = 1.1, -- seconds between shots (game time)
+	TurnSpeed = 4, -- radians per second (game time)
+	Spread = 3.5, -- degrees of aim wobble
+	BulletSpeed = 120, -- studs per second (game time: bullets crawl in slow motion)
+	BulletDamage = 12,
+}
+
+Config.Player = {
+	MaxHealth = 100,
+	RestartDelay = 2.5, -- seconds after everyone is down before the floor restarts
+}
+
+-- CollectionService tag on every living enemy model.
+Config.EnemyTag = "Enemy"
+
 -- Name of the attribute on ReplicatedStorage that holds the current time scale.
 -- 1 = normal speed, 0.25 = slow motion. Every system that moves things over time
 -- should multiply its delta time by this, so slow motion affects everything.

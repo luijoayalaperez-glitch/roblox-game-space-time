@@ -3,14 +3,15 @@
 -- opens the stairs once every room is clear, and takes everyone up to the
 -- next floor. After the top floor it shows the results and starts a new tower.
 --
--- For now a room counts as cleared once a player walks into it. When enemies
--- arrive, a room will also need every enemy in it down (see isRoomClear).
+-- A room is cleared once every goat in it is down. Rooms with nobody in
+-- them clear when a player walks in. If every player goes down, the floor
+-- restarts with the same layout.
 --
 -- The HUD reads these attributes on ReplicatedStorage:
---   Floor, FloorCount, FloorTheme, RoomsCleared, RoomsTotal, ExitOpen,
+--   Floor, FloorCount, FloorTheme, RoomsCleared, RoomsTotal, ExitOpen, EnemiesLeft,
 --   FloorStartedAt, FloorFinishedAt (server time, 0 while the floor is running)
 -- and the "LevelEvent" remote sends one-off moments: FadeOut, FloorStart,
--- RoomCleared, ExitOpen, TowerCleared.
+-- RoomCleared, ExitOpen, Down, TowerCleared.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,7 +19,9 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Combat = require(script.Parent.Combat)
 local Doors = require(script.Parent.Doors)
+local Enemies = require(script.Parent.Enemies)
 local FloorGen = require(script.Parent.FloorGen)
 
 local L = Config.Levels
@@ -32,6 +35,7 @@ local seed = 0
 local floorNumber = 0
 local floor: FloorGen.FloorInfo? = nil
 local cleared: { [number]: boolean } = {}
+local visited: { [number]: boolean } = {}
 local clearedCount = 0
 local exitOpen = false
 local busy = true -- true while switching floors
@@ -40,6 +44,8 @@ local busy = true -- true while switching floors
 local runStartedAt = 0
 local floorTimes: { number } = {}
 local doorsKicked = 0
+local kills = 0
+local restarts = 0
 
 local function setAttribute(name: string, value: any)
 	ReplicatedStorage:SetAttribute(name, value)
@@ -64,9 +70,13 @@ local function inside(room: FloorGen.Room, position: Vector3): boolean
 		and position.Z < room.z1 - inset
 end
 
--- Hook for later: enemies left alive in this room keep it from clearing.
-local function isRoomClear(_room: FloorGen.Room): boolean
-	return true
+-- A room is clear when all its goats are down, and you've been in it
+-- (or it had goats, which you dropped from the doorway).
+local function isRoomClear(room: FloorGen.Room): boolean
+	if Enemies.aliveIn(room.index) > 0 then
+		return false
+	end
+	return visited[room.index] == true or Enemies.totalIn(room.index) > 0
 end
 
 local function openExit()
@@ -116,6 +126,7 @@ end
 
 local function buildFloor(number: number)
 	Doors.stopFlights()
+	Enemies.clear()
 	local old = Workspace:FindFirstChild("Tower")
 	if old then
 		old:Destroy()
@@ -132,12 +143,38 @@ local function buildFloor(number: number)
 	tower.Parent = Workspace
 
 	floorNumber = number
-	floor = FloorGen.build(tower, number, Random.new(seed + number * 7919))
+	local rng = Random.new(seed + number * 7919)
+	floor = FloorGen.build(tower, number, rng)
 	cleared = {}
+	visited = {}
 	clearedCount = 0
 	exitOpen = false
 
 	local info = floor :: FloorGen.FloorInfo
+
+	-- Goats in every room but the one you arrive in.
+	local E = Config.Enemies
+	local bonus = E.PerFloorBonus * (number - 1)
+	local low = math.floor(E.PerRoomMin + bonus)
+	local high = math.max(low, math.floor(E.PerRoomMax + bonus))
+	for _, room in info.rooms do
+		if room.index ~= info.startRoom then
+			local count = rng:NextInteger(low, high)
+			Enemies.spawn(tower, room.index, room.x0, room.x1, room.z0, room.z1, count, rng)
+		end
+	end
+	-- Never an empty floor: at least one goat more than the floor number.
+	local others = {}
+	for _, room in info.rooms do
+		if room.index ~= info.startRoom then
+			table.insert(others, room)
+		end
+	end
+	while Enemies.aliveCount() < number + 1 and #others > 0 do
+		local room = others[rng:NextInteger(1, #others)]
+		Enemies.spawn(tower, room.index, room.x0, room.x1, room.z0, room.z1, 1, rng)
+	end
+	setAttribute("EnemiesLeft", Enemies.aliveCount())
 	setAttribute("Floor", number)
 	setAttribute("FloorCount", #L.Floors)
 	setAttribute("FloorTheme", info.theme)
@@ -147,10 +184,11 @@ local function buildFloor(number: number)
 	setAttribute("FloorFinishedAt", 0)
 
 	-- You start in the arrival room, so it's already clear.
+	visited[info.startRoom] = true
 	markCleared(info.rooms[info.startRoom])
 end
 
-local function startFloor(number: number, withFade: boolean)
+local function startFloor(number: number, withFade: boolean, respawn: boolean?)
 	busy = true
 	if withFade then
 		remote:FireAllClients("FadeOut")
@@ -158,14 +196,20 @@ local function startFloor(number: number, withFade: boolean)
 	end
 	buildFloor(number)
 	for _, player in Players:GetPlayers() do
-		placeCharacter(player)
+		if respawn then
+			player:LoadCharacter() -- new character appears on the new spawn
+		else
+			placeCharacter(player)
+		end
 	end
 	local now = Workspace:GetServerTimeNow()
 	setAttribute("FloorStartedAt", now)
-	if number == 1 then
+	if number == 1 and not respawn then
 		runStartedAt = now
 		floorTimes = {}
 		doorsKicked = 0
+		kills = 0
+		restarts = 0
 	end
 	local info = floor :: FloorGen.FloorInfo
 	remote:FireAllClients("FloorStart", number, #L.Floors, info.theme)
@@ -188,7 +232,7 @@ local function finishFloor()
 	end
 
 	-- Top of the tower.
-	remote:FireAllClients("TowerCleared", now - runStartedAt, floorTimes, doorsKicked)
+	remote:FireAllClients("TowerCleared", now - runStartedAt, floorTimes, doorsKicked, kills, restarts)
 	task.wait(L.TowerClearedHold)
 	newSeed()
 	startFloor(1, true)
@@ -206,13 +250,19 @@ local function check(dt: number)
 		return
 	end
 
+	for _, room in info.rooms do
+		if not cleared[room.index] and isRoomClear(room) then
+			markCleared(room)
+		end
+	end
+
 	for _, player in Players:GetPlayers() do
 		local root = rootOf(player)
 		if root then
 			local position = root.Position
 			for _, room in info.rooms do
-				if not cleared[room.index] and inside(room, position) and isRoomClear(room) then
-					markCleared(room)
+				if inside(room, position) then
+					visited[room.index] = true
 				end
 			end
 
@@ -239,9 +289,50 @@ function Levels.start()
 	remote.Name = "LevelEvent"
 	remote.Parent = remotes
 
-	Doors.onBreach(function()
+	Doors.onBreach(function(player, door)
 		doorsKicked += 1
+		local panel = door.PrimaryPart
+		if panel then
+			Enemies.heardBreach(player, panel.Position)
+		end
 	end)
+	Combat.onKill(function()
+		kills += 1
+	end)
+	Enemies.onDeath(function()
+		setAttribute("EnemiesLeft", Enemies.aliveCount())
+	end)
+
+	-- Everyone down: restart this floor with the same layout.
+	local function onDown()
+		if busy then
+			return
+		end
+		for _, player in Players:GetPlayers() do
+			if rootOf(player) then
+				return
+			end
+		end
+		busy = true
+		restarts += 1
+		remote:FireAllClients("Down")
+		task.wait(Config.Player.RestartDelay)
+		startFloor(floorNumber, true, true)
+	end
+	local function watch(player: Player)
+		player.CharacterAdded:Connect(function(character)
+			local humanoid = character:WaitForChild("Humanoid", 10)
+			if humanoid and humanoid:IsA("Humanoid") then
+				humanoid.Died:Connect(function()
+					task.defer(onDown)
+				end)
+			end
+		end)
+	end
+	Players.PlayerAdded:Connect(watch)
+	for _, player in Players:GetPlayers() do
+		watch(player)
+	end
 
 	newSeed()
 	startFloor(1, false)

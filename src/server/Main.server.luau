@@ -6,7 +6,10 @@ local Players = game:GetService("Players")
 local StarterPlayer = game:GetService("StarterPlayer")
 
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+local Avatar = require(script.Parent.Avatar)
+local Combat = require(script.Parent.Combat)
 local Doors = require(script.Parent.Doors)
+local Enemies = require(script.Parent.Enemies)
 local Levels = require(script.Parent.Levels)
 local SlowMo = require(script.Parent.SlowMo)
 local TestMap = require(script.Parent.TestMap)
@@ -29,6 +32,9 @@ end
 
 SlowMo.start()
 Doors.start()
+Avatar.start()
+Combat.start()
+Enemies.start()
 if Config.Levels.Mode == "Sandbox" then
 	TestMap.build(Doors.resetAll)
 else

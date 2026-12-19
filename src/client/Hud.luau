@@ -50,7 +50,7 @@ function Hud.start()
 	help.Name = "Controls"
 	help.AnchorPoint = Vector2.new(0, 1)
 	help.Position = UDim2.new(0, 16, 1, -16)
-	help.Size = UDim2.fromOffset(300, 110)
+	help.Size = UDim2.fromOffset(300, 140)
 	help.BackgroundTransparency = 1
 	help.TextColor3 = Color3.fromRGB(220, 220, 220)
 	help.TextTransparency = 0.25
@@ -59,7 +59,7 @@ function Hud.start()
 	help.Font = Enum.Font.Gotham
 	help.TextSize = 14
 	help.Text =
-		"WASD  move\nShift  sprint\nCtrl (hold) / C (toggle)  crouch\nCrouch while sprinting  slide\nSpace  jump (keeps slide speed)\nF  kick door"
+		"WASD  move\nShift  sprint\nCtrl (hold) / C (toggle)  crouch\nCrouch while sprinting  slide\nSpace  jump (keeps slide speed)\nF  kick door\nClick  shoot    R  reload"
 	help.Parent = gui
 end
 

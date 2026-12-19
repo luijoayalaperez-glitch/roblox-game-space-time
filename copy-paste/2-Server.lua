@@ -30,6 +30,181 @@ local TimeScale = (function()
 	return TimeScale
 end)()
 
+-- ===== Animals =====
+local Animals = (function()
+	-- Chunky low-poly animals, built from plain blocks so they keep that old
+	-- console look. Each one is about 5 studs tall, stands with its feet at the
+	-- model's origin, and faces -Z (the way a CFrame looks).
+	--
+	-- Players wear one as a costume (server/Avatar.luau): duck cops by default.
+	-- The goat gang are the enemies (server/Enemies.luau).
+
+	local Animals = {}
+
+	type Kind = "Monkey" | "Duck" | "Sheep" | "Squirrel" | "Goat"
+
+	local NAVY = Color3.fromRGB(30, 36, 54)
+	local BLACK = Color3.fromRGB(22, 22, 26)
+	local WHITE = Color3.fromRGB(245, 245, 240)
+
+	-- Colour of the paws you see holding the gun in first person.
+	Animals.PawColor = {
+		Monkey = Color3.fromRGB(232, 206, 160),
+		Duck = Color3.fromRGB(150, 140, 125),
+		Sheep = BLACK,
+		Squirrel = Color3.fromRGB(200, 104, 44),
+		Goat = Color3.fromRGB(50, 44, 40),
+	} :: { [string]: Color3 }
+
+	type Builder = (add: (name: string, size: Vector3, position: Vector3, color: Color3, rotation: CFrame?) -> Part) -> ()
+
+	local function eyes(add, x: number, y: number, z: number, size: Vector3?, color: Color3?)
+		for _, side in { -1, 1 } do
+			add("Eye", size or Vector3.new(0.22, 0.3, 0.1), Vector3.new(side * x, y, z), color or BLACK)
+		end
+	end
+
+	local BUILDERS: { [string]: Builder } = {
+		Monkey = function(add)
+			local brown = Color3.fromRGB(122, 64, 32)
+			local beige = Animals.PawColor.Monkey
+			for _, side in { -1, 1 } do
+				add("Leg", Vector3.new(0.8, 1.2, 0.8), Vector3.new(side * 0.55, 0.6, 0), brown)
+				add("Arm", Vector3.new(0.6, 1.8, 0.6), Vector3.new(side * 1.45, 2.25, 0), brown)
+				add("Hand", Vector3.new(0.7, 0.5, 0.7), Vector3.new(side * 1.45, 1.15, 0), beige)
+				add("Ear", Vector3.new(0.3, 0.8, 0.7), Vector3.new(side * 1.15, 4.2, 0), beige)
+				add("Blush", Vector3.new(0.25, 0.14, 0.1), Vector3.new(side * 0.55, 3.9, -1.0), Color3.fromRGB(236, 150, 150))
+			end
+			add("Body", Vector3.new(2.2, 2.0, 1.6), Vector3.new(0, 2.2, 0), brown)
+			add("Vest", Vector3.new(2.35, 1.3, 1.75), Vector3.new(0, 2.4, 0), NAVY)
+			add("Head", Vector3.new(2.0, 1.8, 1.8), Vector3.new(0, 4.1, 0), brown)
+			add("Face", Vector3.new(1.5, 1.2, 0.2), Vector3.new(0, 3.95, -0.85), beige)
+			eyes(add, 0.32, 4.25, -0.98)
+			add("Mouth", Vector3.new(0.5, 0.1, 0.1), Vector3.new(0, 3.65, -0.98), Color3.fromRGB(90, 40, 30))
+			add("Cap", Vector3.new(2.1, 0.4, 1.9), Vector3.new(0, 5.15, 0), NAVY)
+			add("Brim", Vector3.new(2.1, 0.15, 0.8), Vector3.new(0, 5.0, -1.25), NAVY)
+		end,
+
+		Duck = function(add)
+			local grey = Animals.PawColor.Duck
+			local orange = Color3.fromRGB(236, 140, 40)
+			for _, side in { -1, 1 } do
+				add("Leg", Vector3.new(0.25, 0.9, 0.25), Vector3.new(side * 0.5, 0.45, 0), orange)
+				add("Foot", Vector3.new(0.7, 0.12, 0.9), Vector3.new(side * 0.5, 0.06, -0.25), orange)
+				add("Wing", Vector3.new(0.3, 1.2, 2.0), Vector3.new(side * 1.3, 2.0, 0.1), grey)
+				add("Eye", Vector3.new(0.1, 0.22, 0.22), Vector3.new(side * 0.66, 3.95, -0.95), BLACK)
+			end
+			add("Body", Vector3.new(2.4, 1.9, 2.8), Vector3.new(0, 1.85, 0.1), grey)
+			add("Chest", Vector3.new(2.2, 1.2, 0.4), Vector3.new(0, 1.9, -1.25), Color3.fromRGB(112, 70, 50))
+			add("Vest", Vector3.new(2.5, 1.1, 3.1), Vector3.new(0, 2.05, 0.05), NAVY)
+			add("Badge", Vector3.new(0.4, 0.4, 0.1), Vector3.new(-0.55, 2.2, -1.53), Color3.fromRGB(230, 190, 70))
+			add("Neck", Vector3.new(1.1, 0.2, 1.1), Vector3.new(0, 3.0, -0.6), WHITE)
+			add("Head", Vector3.new(1.3, 1.4, 1.4), Vector3.new(0, 3.75, -0.6), Color3.fromRGB(40, 112, 62))
+			add("Beak", Vector3.new(0.8, 0.3, 0.9), Vector3.new(0, 3.55, -1.6), Color3.fromRGB(232, 192, 60))
+			add("Cap", Vector3.new(1.4, 0.3, 1.5), Vector3.new(0, 4.6, -0.6), NAVY)
+		end,
+
+		Sheep = function(add)
+			for _, x in { -1, 1 } do
+				for _, z in { -1, 1 } do
+					add("Leg", Vector3.new(0.5, 1.2, 0.5), Vector3.new(x * 0.7, 0.6, z * 0.8), BLACK)
+				end
+				add("Ear", Vector3.new(0.7, 0.3, 0.4), Vector3.new(x * 0.95, 3.9, -1.7), BLACK)
+				add("Pupil", Vector3.new(0.14, 0.18, 0.1), Vector3.new(x * 0.32, 3.78, -2.5), BLACK)
+			end
+			add("Wool", Vector3.new(2.8, 2.4, 3.0), Vector3.new(0, 2.4, 0), Color3.fromRGB(226, 232, 245))
+			add("Vest", Vector3.new(2.9, 1.0, 3.1), Vector3.new(0, 2.3, 0), NAVY)
+			add("Head", Vector3.new(1.3, 1.5, 1.3), Vector3.new(0, 3.6, -1.8), BLACK)
+			eyes(add, 0.32, 3.8, -2.46, Vector3.new(0.32, 0.26, 0.1), WHITE)
+			add("Cap", Vector3.new(1.4, 0.35, 1.4), Vector3.new(0, 4.5, -1.8), NAVY)
+		end,
+
+		Squirrel = function(add)
+			local orange = Animals.PawColor.Squirrel
+			local cream = Color3.fromRGB(240, 222, 182)
+			for _, side in { -1, 1 } do
+				add("Leg", Vector3.new(0.7, 1.0, 0.8), Vector3.new(side * 0.5, 0.5, 0), orange)
+				add("Arm", Vector3.new(0.5, 1.4, 0.5), Vector3.new(side * 1.2, 2.3, -0.1), orange)
+				add("Ear", Vector3.new(0.35, 0.6, 0.3), Vector3.new(side * 0.55, 5.0, 0), orange)
+			end
+			add("Body", Vector3.new(1.9, 2.2, 1.6), Vector3.new(0, 2.1, 0), orange)
+			add("Belly", Vector3.new(1.3, 1.6, 0.2), Vector3.new(0, 2.0, -0.82), cream)
+			add("Vest", Vector3.new(2.0, 1.2, 1.7), Vector3.new(0, 2.45, 0), NAVY)
+			add("Head", Vector3.new(1.7, 1.6, 1.6), Vector3.new(0, 3.95, 0), orange)
+			add("Muzzle", Vector3.new(0.9, 0.6, 0.3), Vector3.new(0, 3.7, -0.9), cream)
+			eyes(add, 0.45, 4.15, -0.82, Vector3.new(0.25, 0.3, 0.1))
+			add("Tail", Vector3.new(1.4, 3.2, 1.2), Vector3.new(0, 2.9, 1.5), orange, CFrame.Angles(math.rad(-15), 0, 0))
+			add("TailTip", Vector3.new(1.5, 1.2, 1.4), Vector3.new(0, 4.6, 2.05), orange)
+			add("Cap", Vector3.new(1.75, 0.35, 1.65), Vector3.new(0, 4.85, 0), NAVY)
+		end,
+
+		-- The enemy: a gang goat with a red bandana.
+		Goat = function(add)
+			local coat = Color3.fromRGB(226, 220, 206)
+			local tan = Color3.fromRGB(196, 182, 156)
+			local hoof = Color3.fromRGB(50, 44, 40)
+			local horn = Color3.fromRGB(92, 86, 78)
+			for _, side in { -1, 1 } do
+				add("Leg", Vector3.new(0.6, 1.3, 0.7), Vector3.new(side * 0.5, 0.65, 0), tan)
+				add("Hoof", Vector3.new(0.65, 0.3, 0.75), Vector3.new(side * 0.5, 0.15, -0.02), hoof)
+				add("Arm", Vector3.new(0.55, 1.7, 0.55), Vector3.new(side * 1.3, 2.5, 0), coat)
+				add("Hand", Vector3.new(0.6, 0.35, 0.6), Vector3.new(side * 1.3, 1.55, 0), hoof)
+				add("Eye", Vector3.new(0.1, 0.3, 0.3), Vector3.new(side * 0.66, 4.55, -0.55), Color3.fromRGB(236, 196, 60))
+				-- Goats have sideways pupils.
+				add("Pupil", Vector3.new(0.12, 0.08, 0.24), Vector3.new(side * 0.67, 4.55, -0.55), BLACK)
+				add("Ear", Vector3.new(0.8, 0.25, 0.4), Vector3.new(side * 0.95, 4.45, 0), tan, CFrame.Angles(0, 0, side * -0.4))
+				add("Horn", Vector3.new(0.3, 1.1, 0.3), Vector3.new(side * 0.4, 5.3, 0.3), horn, CFrame.Angles(math.rad(35), 0, 0))
+				add("Horn", Vector3.new(0.25, 0.6, 0.25), Vector3.new(side * 0.4, 5.62, 0.9), horn, CFrame.Angles(math.rad(85), 0, 0))
+			end
+			add("Body", Vector3.new(2.0, 2.2, 1.6), Vector3.new(0, 2.4, 0), coat)
+			add("Bandana", Vector3.new(2.05, 0.35, 1.65), Vector3.new(0, 3.5, 0), Color3.fromRGB(190, 40, 40))
+			add("Head", Vector3.new(1.3, 1.4, 1.7), Vector3.new(0, 4.35, -0.2), coat)
+			add("Snout", Vector3.new(1.0, 0.8, 0.8), Vector3.new(0, 4.05, -1.2), tan)
+			add("Nose", Vector3.new(0.5, 0.2, 0.1), Vector3.new(0, 4.25, -1.62), hoof)
+			add("Beard", Vector3.new(0.4, 0.6, 0.3), Vector3.new(0, 3.5, -1.3), tan)
+			add("Gun", Vector3.new(0.3, 0.45, 1.4), Vector3.new(1.3, 2.0, -0.9), BLACK)
+		end,
+	}
+
+	function Animals.kinds(): { string }
+		local list = {}
+		for kind in BUILDERS do
+			table.insert(list, kind)
+		end
+		table.sort(list)
+		return list
+	end
+
+	-- Build an animal. Every part is anchored and unwelded; callers weld or move it.
+	function Animals.build(kind: string): Model
+		local builder = BUILDERS[kind] or BUILDERS.Monkey
+		local model = Instance.new("Model")
+		model.Name = kind
+
+		local function add(name: string, size: Vector3, position: Vector3, color: Color3, rotation: CFrame?): Part
+			local part = Instance.new("Part")
+			part.Name = name
+			part.Size = size
+			part.CFrame = CFrame.new(position) * (rotation or CFrame.identity)
+			part.Color = color
+			part.Material = Enum.Material.SmoothPlastic
+			part.TopSurface = Enum.SurfaceType.Smooth
+			part.BottomSurface = Enum.SurfaceType.Smooth
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanTouch = false
+			part.Parent = model
+			return part
+		end
+
+		builder(add)
+		model.WorldPivot = CFrame.identity
+		return model
+	end
+
+	return Animals
+end)()
+
 -- ===== SlowMo =====
 local SlowMo = (function()
 	-- Owns the shared time scale. A breach calls SlowMo.trigger(); the scale drops,
@@ -262,6 +437,584 @@ local Doors = (function()
 	end
 
 	return Doors
+end)()
+
+-- ===== Avatar =====
+local Avatar = (function()
+	-- Dresses every player as their Animal SWAT animal. The normal Roblox body
+	-- stays underneath (it does the walking and gets hit), but it's made
+	-- invisible and the low-poly animal is welded on top.
+
+	local Players = game:GetService("Players")
+	local ReplicatedStorage = game:GetService("ReplicatedStorage")
+	local StarterPlayer = game:GetService("StarterPlayer")
+
+
+	local Avatar = {}
+
+	local function dress(character: Model)
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		local root = character:WaitForChild("HumanoidRootPart", 10)
+		if not humanoid or not humanoid:IsA("Humanoid") or not root or not root:IsA("BasePart") then
+			return
+		end
+
+		humanoid.MaxHealth = Config.Player.MaxHealth
+		humanoid.Health = Config.Player.MaxHealth
+		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+
+		-- Hide the normal body, hats, clothes and face.
+		for _, item in character:GetDescendants() do
+			if item:IsA("Accessory") or item:IsA("Clothing") or item:IsA("ShirtGraphic") then
+				item:Destroy()
+			elseif item:IsA("Decal") and item.Parent and item.Parent.Name == "Head" then
+				item:Destroy()
+			elseif item:IsA("BasePart") then
+				item.Transparency = 1
+			end
+		end
+		character.DescendantAdded:Connect(function(item)
+			if item:IsA("Accessory") then
+				task.defer(item.Destroy, item)
+			end
+		end)
+
+		local kind = character:GetAttribute("Animal") or Config.PlayerAnimal
+		local costume = Animals.build(kind)
+		costume.Name = "Costume"
+
+		-- Feet of the costume on the floor, under the root part.
+		local feetDrop = humanoid.HipHeight + root.Size.Y / 2
+		if humanoid.RigType == Enum.HumanoidRigType.R6 then
+			feetDrop = root.Size.Y / 2 + 2 -- R6 legs are 2 studs
+		end
+		costume:PivotTo(root.CFrame * CFrame.new(0, -feetDrop, 0))
+
+		for _, part in costume:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.Anchored = false
+				part.Massless = true
+				part.CanQuery = false -- shots hit the (invisible) body underneath
+				part.CastShadow = true
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = root
+				weld.Part1 = part
+				weld.Parent = part
+			end
+		end
+		costume.Parent = character
+	end
+
+	function Avatar.start()
+		-- An empty "Health" script switches off Roblox's slow health regen.
+		local characterScripts = StarterPlayer:FindFirstChildOfClass("StarterCharacterScripts")
+		if characterScripts and not characterScripts:FindFirstChild("Health") then
+			local noRegen = Instance.new("Script")
+			noRegen.Name = "Health"
+			noRegen.Parent = characterScripts
+		end
+
+		local function onPlayer(player: Player)
+			player.CharacterAdded:Connect(function(character)
+				task.spawn(dress, character)
+			end)
+			if player.Character then
+				task.spawn(dress, player.Character)
+			end
+		end
+		Players.PlayerAdded:Connect(onPlayer)
+		for _, player in Players:GetPlayers() do
+			onPlayer(player)
+		end
+	end
+
+	return Avatar
+end)()
+
+-- ===== Enemies =====
+local Enemies = (function()
+	-- The goat gang. Each goat stands guard in a room, looking around.
+	-- When it sees you (or hears a door get kicked nearby) it turns, takes a
+	-- moment to react, then shoots. Everything it does runs on game time, so
+	-- slow motion after a breach gives you a window to drop them, and their
+	-- bullets crawl through the air where you can dodge them.
+
+	local CollectionService = game:GetService("CollectionService")
+	local Players = game:GetService("Players")
+	local ReplicatedStorage = game:GetService("ReplicatedStorage")
+	local RunService = game:GetService("RunService")
+	local SoundService = game:GetService("SoundService")
+	local Workspace = game:GetService("Workspace")
+
+
+	local E = Config.Enemies
+
+	local Enemies = {}
+
+	type Enemy = {
+		model: Model,
+		room: number,
+		position: Vector3, -- feet
+		yaw: number, -- facing, radians
+		homeYaw: number,
+		health: number,
+		alive: boolean,
+		alertTimer: number?, -- counts down to the first shot
+		target: Player?,
+		fireTimer: number,
+		lookTimer: number,
+		fallen: number, -- 0..1 how far it has toppled after dying
+	}
+
+	type Bullet = {
+		part: BasePart,
+		position: Vector3,
+		velocity: Vector3,
+		travelled: number,
+	}
+
+	local enemies: { Enemy } = {}
+	local bullets: { Bullet } = {}
+	local folder: Folder? = nil
+	local deathListeners: { (number) -> () } = {}
+
+	local SHOT_SOUND = "rbxasset://sounds/paintball.wav"
+	local HIT_SOUND = "rbxasset://sounds/hit.wav"
+	local EYE_HEIGHT = 4.4
+
+	local function playSound(id: string, at: BasePart, speed: number, volume: number)
+		local sound = Instance.new("Sound")
+		sound.SoundId = id
+		sound.PlaybackSpeed = speed
+		sound.Volume = volume
+		sound.RollOffMaxDistance = 150
+		local group = SoundService:FindFirstChild("World")
+		if group and group:IsA("SoundGroup") then
+			sound.SoundGroup = group
+		end
+		sound.Parent = at
+		sound:Play()
+		task.delay(3, function()
+			sound:Destroy()
+		end)
+	end
+
+	local function headOf(player: Player): (BasePart?, Humanoid?)
+		local character = player.Character
+		local head = character and character:FindFirstChild("Head")
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if head and head:IsA("BasePart") and humanoid and humanoid.Health > 0 then
+			return head, humanoid
+		end
+		return nil, nil
+	end
+
+	local function rayParams(): RaycastParams
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		local exclude: { Instance } = {}
+		if folder then
+			table.insert(exclude, folder)
+		end
+		params.FilterDescendantsInstances = exclude
+		return params
+	end
+
+	local function canSee(enemy: Enemy, player: Player): boolean
+		local head = headOf(player)
+		if not head then
+			return false
+		end
+		local eye = enemy.position + Vector3.new(0, EYE_HEIGHT, 0)
+		local toPlayer = head.Position - eye
+		if toPlayer.Magnitude > E.SightRange then
+			return false
+		end
+		local facing = Vector3.new(-math.sin(enemy.yaw), 0, -math.cos(enemy.yaw))
+		local flat = Vector3.new(toPlayer.X, 0, toPlayer.Z)
+		local close = flat.Magnitude < 6
+		if not close and flat.Unit:Dot(facing) < math.cos(math.rad(E.SightAngle)) then
+			return false
+		end
+		local result = Workspace:Raycast(eye, toPlayer, rayParams())
+		return result ~= nil and result.Instance:IsDescendantOf(player.Character :: Model)
+	end
+
+	local function alert(enemy: Enemy, player: Player, reaction: number)
+		if not enemy.alive then
+			return
+		end
+		enemy.target = player
+		if enemy.alertTimer == nil then
+			enemy.alertTimer = reaction
+			enemy.fireTimer = 0
+		end
+	end
+
+	local function place(enemy: Enemy)
+		local tilt = CFrame.Angles(-enemy.fallen * math.pi / 2, 0, 0)
+		enemy.model:PivotTo(CFrame.new(enemy.position) * CFrame.Angles(0, enemy.yaw, 0) * tilt)
+	end
+
+	local function fire(enemy: Enemy, head: BasePart)
+		local muzzle = enemy.model:FindFirstChild("Gun") :: BasePart?
+		local origin = if muzzle
+			then (muzzle.CFrame * CFrame.new(0, 0, -muzzle.Size.Z / 2 - 0.3)).Position
+			else enemy.position + Vector3.new(0, 2.7, 0)
+		local aim = (head.Position - Vector3.new(0, 0.6, 0) - origin).Unit
+		local spread = math.rad(E.Spread)
+		local wobble = CFrame.Angles((math.random() - 0.5) * 2 * spread, (math.random() - 0.5) * 2 * spread, 0)
+		local direction = (CFrame.lookAt(Vector3.zero, aim) * wobble).LookVector
+
+		local part = Instance.new("Part")
+		part.Name = "Bullet"
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = false
+		part.Size = Vector3.new(0.22, 0.22, 1.8)
+		part.Material = Enum.Material.Neon
+		part.Color = Color3.fromRGB(255, 214, 90)
+		part.CFrame = CFrame.lookAt(origin, origin + direction)
+		part.Parent = folder
+
+		table.insert(bullets, { part = part, position = origin, velocity = direction * E.BulletSpeed, travelled = 0 })
+		if muzzle then
+			playSound(SHOT_SOUND, muzzle, 0.8, 0.8)
+		end
+	end
+
+	local function updateEnemy(enemy: Enemy, step: number)
+		if not enemy.alive then
+			if enemy.fallen < 1 then
+				enemy.fallen = math.min(1, enemy.fallen + step * 3)
+				place(enemy)
+			end
+			return
+		end
+
+		-- Look for players.
+		if enemy.target == nil or not headOf(enemy.target) then
+			enemy.target = nil
+			enemy.alertTimer = nil
+			for _, player in Players:GetPlayers() do
+				if canSee(enemy, player) then
+					alert(enemy, player, E.ReactionTime)
+					break
+				end
+			end
+		end
+
+		local desiredYaw = enemy.homeYaw
+		local target = enemy.target
+		local head = target and headOf(target)
+		if head then
+			local flat = head.Position - enemy.position
+			desiredYaw = math.atan2(-flat.X, -flat.Z)
+		else
+			-- Idle: glance around now and then.
+			enemy.lookTimer -= step
+			if enemy.lookTimer <= 0 then
+				enemy.lookTimer = 2 + math.random() * 3
+				enemy.homeYaw += (math.random() - 0.5) * math.rad(120)
+			end
+		end
+
+		local diff = (desiredYaw - enemy.yaw + math.pi) % (2 * math.pi) - math.pi
+		local turn = math.clamp(diff, -E.TurnSpeed * step, E.TurnSpeed * step)
+		enemy.yaw += turn
+		place(enemy)
+
+		if head and enemy.alertTimer then
+			enemy.alertTimer -= step
+			if enemy.alertTimer <= 0 and math.abs(diff) < math.rad(25) then
+				enemy.fireTimer -= step
+				if enemy.fireTimer <= 0 and target and canSee(enemy, target) then
+					enemy.fireTimer = E.FireInterval * (0.8 + math.random() * 0.4)
+					fire(enemy, head)
+				end
+			end
+		end
+	end
+
+	local function updateBullets(step: number)
+		local params = rayParams()
+		for i = #bullets, 1, -1 do
+			local bullet = bullets[i]
+			local move = bullet.velocity * step
+			local result = Workspace:Raycast(bullet.position, move, params)
+			local done = false
+			if result then
+				local model = result.Instance:FindFirstAncestorOfClass("Model")
+				local humanoid = model and model:FindFirstChildOfClass("Humanoid")
+				if humanoid and Players:GetPlayerFromCharacter(model) then
+					humanoid:TakeDamage(E.BulletDamage)
+					playSound(HIT_SOUND, result.Instance :: BasePart, 1.1, 0.7)
+				end
+				done = true
+			else
+				bullet.position += move
+				bullet.travelled += move.Magnitude
+				bullet.part.CFrame = CFrame.lookAt(bullet.position, bullet.position + bullet.velocity)
+				done = bullet.travelled > 250
+			end
+			if done then
+				bullet.part:Destroy()
+				table.remove(bullets, i)
+			end
+		end
+	end
+
+	-- Put `count` goats in a room at random spots, facing random ways.
+	function Enemies.spawn(
+		parent: Instance,
+		roomIndex: number,
+		x0: number,
+		x1: number,
+		z0: number,
+		z1: number,
+		count: number,
+		rng: Random
+	)
+		if not folder or folder.Parent ~= parent then
+			local f = Instance.new("Folder")
+			f.Name = "Enemies"
+			f.Parent = parent
+			folder = f
+		end
+		local margin = 3
+		for _ = 1, count do
+			local model = Animals.build("Goat")
+			for _, part in model:GetDescendants() do
+				if part:IsA("BasePart") then
+					part.CanQuery = true -- so shots can hit it
+				end
+			end
+			CollectionService:AddTag(model, Config.EnemyTag)
+			local yaw = rng:NextNumber(0, math.pi * 2)
+			local enemy: Enemy = {
+				model = model,
+				room = roomIndex,
+				position = Vector3.new(rng:NextNumber(x0 + margin, x1 - margin), 0, rng:NextNumber(z0 + margin, z1 - margin)),
+				yaw = yaw,
+				homeYaw = yaw,
+				health = E.Health,
+				alive = true,
+				alertTimer = nil,
+				target = nil,
+				fireTimer = 0,
+				lookTimer = rng:NextNumber(1, 4),
+				fallen = 0,
+			}
+			model:SetAttribute("Health", enemy.health)
+			place(enemy)
+			model.Parent = folder
+			table.insert(enemies, enemy)
+		end
+	end
+
+	-- Remove every goat and bullet (before a floor is thrown away).
+	function Enemies.clear()
+		for _, bullet in bullets do
+			bullet.part:Destroy()
+		end
+		table.clear(bullets)
+		table.clear(enemies)
+		if folder then
+			folder:Destroy()
+			folder = nil
+		end
+	end
+
+	function Enemies.aliveIn(roomIndex: number): number
+		local count = 0
+		for _, enemy in enemies do
+			if enemy.alive and enemy.room == roomIndex then
+				count += 1
+			end
+		end
+		return count
+	end
+
+	function Enemies.totalIn(roomIndex: number): number
+		local count = 0
+		for _, enemy in enemies do
+			if enemy.room == roomIndex then
+				count += 1
+			end
+		end
+		return count
+	end
+
+	function Enemies.aliveCount(): number
+		local count = 0
+		for _, enemy in enemies do
+			if enemy.alive then
+				count += 1
+			end
+		end
+		return count
+	end
+
+	function Enemies.onDeath(listener: (number) -> ())
+		table.insert(deathListeners, listener)
+	end
+
+	local function find(model: Model): Enemy?
+		for _, enemy in enemies do
+			if enemy.model == model then
+				return enemy
+			end
+		end
+		return nil
+	end
+
+	-- Called by Combat when a player's shot lands. Returns true if it killed.
+	function Enemies.damage(model: Model, amount: number, shooter: Player?): boolean
+		local enemy = find(model)
+		if not enemy or not enemy.alive then
+			return false
+		end
+		enemy.health -= amount
+		model:SetAttribute("Health", math.max(0, enemy.health))
+		if enemy.health > 0 then
+			-- Getting shot means you know where the shooter is.
+			if shooter then
+				alert(enemy, shooter, E.ReactionTime * 0.6)
+			end
+			return false
+		end
+		enemy.alive = false
+		CollectionService:RemoveTag(model, Config.EnemyTag)
+		for _, part in model:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.CanQuery = false
+			end
+		end
+		local body = model:FindFirstChild("Body")
+		if body and body:IsA("BasePart") then
+			playSound(HIT_SOUND, body, 0.7, 1)
+		end
+		for _, listener in deathListeners do
+			task.spawn(listener, enemy.room)
+		end
+		return true
+	end
+
+	-- A door got kicked: goats close enough hear it and turn to face the kicker.
+	function Enemies.heardBreach(player: Player, at: Vector3)
+		for _, enemy in enemies do
+			if enemy.alive and (enemy.position - at).Magnitude <= E.HearKickRange then
+				alert(enemy, player, E.KickReactionTime)
+			end
+		end
+	end
+
+	function Enemies.start()
+		RunService.Heartbeat:Connect(function(dt)
+			local step = dt * TimeScale.get()
+			for _, enemy in enemies do
+				updateEnemy(enemy, step)
+			end
+			updateBullets(step)
+		end)
+	end
+
+	return Enemies
+end)()
+
+-- ===== Combat =====
+local Combat = (function()
+	-- Server side of the player's gun: checks each shot and applies damage.
+	-- The client shows the shot right away; the server re-traces it from the
+	-- player's head so nobody can hit what they can't see.
+
+	local CollectionService = game:GetService("CollectionService")
+	local Players = game:GetService("Players")
+	local ReplicatedStorage = game:GetService("ReplicatedStorage")
+	local Workspace = game:GetService("Workspace")
+
+
+	local G = Config.Gun
+
+	local Combat = {}
+
+	local lastShot: { [Player]: number } = {}
+	local killListeners: { (Player) -> () } = {}
+
+	local function onShoot(player: Player, origin: unknown, direction: unknown)
+		if typeof(origin) ~= "Vector3" or typeof(direction) ~= "Vector3" then
+			return
+		end
+		local character = player.Character
+		local head = character and character:FindFirstChild("Head")
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if not character or not head or not head:IsA("BasePart") or not humanoid or humanoid.Health <= 0 then
+			return
+		end
+		-- Allow a little lag, but not shots from across the map or faster than the gun fires.
+		local now = os.clock()
+		if now - (lastShot[player] or 0) < G.FireInterval * 0.7 then
+			return
+		end
+		lastShot[player] = now
+		if (origin - head.Position).Magnitude > 8 or direction.Magnitude < 0.5 then
+			return
+		end
+
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { character }
+		local result = Workspace:Raycast(origin, direction.Unit * G.Range, params)
+		if not result then
+			return
+		end
+		local model = result.Instance:FindFirstAncestorOfClass("Model")
+		if not model or not CollectionService:HasTag(model, Config.EnemyTag) then
+			return
+		end
+		-- Anything from the bandana up counts as the head (enemies stand with their feet at the pivot).
+		local headshot = result.Position.Y - model:GetPivot().Position.Y >= 3.7
+		local damage = G.Damage * (if headshot then G.HeadshotMultiplier else 1)
+		local killed = Enemies.damage(model, damage, player)
+
+		local remote = ReplicatedStorage.Remotes:FindFirstChild("ShotHit")
+		if remote and remote:IsA("RemoteEvent") then
+			remote:FireClient(player, killed, headshot)
+		end
+		if killed then
+			for _, listener in killListeners do
+				task.spawn(listener, player)
+			end
+		end
+	end
+
+	function Combat.onKill(listener: (Player) -> ())
+		table.insert(killListeners, listener)
+	end
+
+	function Combat.start()
+		local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+		if not remotes then
+			remotes = Instance.new("Folder")
+			remotes.Name = "Remotes"
+			remotes.Parent = ReplicatedStorage
+		end
+		local shoot = Instance.new("RemoteEvent")
+		shoot.Name = "Shoot"
+		shoot.Parent = remotes
+		local hit = Instance.new("RemoteEvent")
+		hit.Name = "ShotHit"
+		hit.Parent = remotes
+
+		shoot.OnServerEvent:Connect(onShoot)
+		Players.PlayerRemoving:Connect(function(player)
+			lastShot[player] = nil
+		end)
+	end
+
+	return Combat
 end)()
 
 -- ===== Build =====
@@ -1211,14 +1964,15 @@ local Levels = (function()
 	-- opens the stairs once every room is clear, and takes everyone up to the
 	-- next floor. After the top floor it shows the results and starts a new tower.
 	--
-	-- For now a room counts as cleared once a player walks into it. When enemies
-	-- arrive, a room will also need every enemy in it down (see isRoomClear).
+	-- A room is cleared once every goat in it is down. Rooms with nobody in
+	-- them clear when a player walks in. If every player goes down, the floor
+	-- restarts with the same layout.
 	--
 	-- The HUD reads these attributes on ReplicatedStorage:
-	--   Floor, FloorCount, FloorTheme, RoomsCleared, RoomsTotal, ExitOpen,
+	--   Floor, FloorCount, FloorTheme, RoomsCleared, RoomsTotal, ExitOpen, EnemiesLeft,
 	--   FloorStartedAt, FloorFinishedAt (server time, 0 while the floor is running)
 	-- and the "LevelEvent" remote sends one-off moments: FadeOut, FloorStart,
-	-- RoomCleared, ExitOpen, TowerCleared.
+	-- RoomCleared, ExitOpen, Down, TowerCleared.
 
 	local Players = game:GetService("Players")
 	local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -1237,6 +1991,7 @@ local Levels = (function()
 	local floorNumber = 0
 	local floor: any? = nil
 	local cleared: { [number]: boolean } = {}
+	local visited: { [number]: boolean } = {}
 	local clearedCount = 0
 	local exitOpen = false
 	local busy = true -- true while switching floors
@@ -1245,6 +2000,8 @@ local Levels = (function()
 	local runStartedAt = 0
 	local floorTimes: { number } = {}
 	local doorsKicked = 0
+	local kills = 0
+	local restarts = 0
 
 	local function setAttribute(name: string, value: any)
 		ReplicatedStorage:SetAttribute(name, value)
@@ -1269,9 +2026,13 @@ local Levels = (function()
 			and position.Z < room.z1 - inset
 	end
 
-	-- Hook for later: enemies left alive in this room keep it from clearing.
-	local function isRoomClear(_room: any): boolean
-		return true
+	-- A room is clear when all its goats are down, and you've been in it
+	-- (or it had goats, which you dropped from the doorway).
+	local function isRoomClear(room: any): boolean
+		if Enemies.aliveIn(room.index) > 0 then
+			return false
+		end
+		return visited[room.index] == true or Enemies.totalIn(room.index) > 0
 	end
 
 	local function openExit()
@@ -1321,6 +2082,7 @@ local Levels = (function()
 
 	local function buildFloor(number: number)
 		Doors.stopFlights()
+		Enemies.clear()
 		local old = Workspace:FindFirstChild("Tower")
 		if old then
 			old:Destroy()
@@ -1337,12 +2099,38 @@ local Levels = (function()
 		tower.Parent = Workspace
 
 		floorNumber = number
-		floor = FloorGen.build(tower, number, Random.new(seed + number * 7919))
+		local rng = Random.new(seed + number * 7919)
+		floor = FloorGen.build(tower, number, rng)
 		cleared = {}
+		visited = {}
 		clearedCount = 0
 		exitOpen = false
 
 		local info = floor :: any
+
+		-- Goats in every room but the one you arrive in.
+		local E = Config.Enemies
+		local bonus = E.PerFloorBonus * (number - 1)
+		local low = math.floor(E.PerRoomMin + bonus)
+		local high = math.max(low, math.floor(E.PerRoomMax + bonus))
+		for _, room in info.rooms do
+			if room.index ~= info.startRoom then
+				local count = rng:NextInteger(low, high)
+				Enemies.spawn(tower, room.index, room.x0, room.x1, room.z0, room.z1, count, rng)
+			end
+		end
+		-- Never an empty floor: at least one goat more than the floor number.
+		local others = {}
+		for _, room in info.rooms do
+			if room.index ~= info.startRoom then
+				table.insert(others, room)
+			end
+		end
+		while Enemies.aliveCount() < number + 1 and #others > 0 do
+			local room = others[rng:NextInteger(1, #others)]
+			Enemies.spawn(tower, room.index, room.x0, room.x1, room.z0, room.z1, 1, rng)
+		end
+		setAttribute("EnemiesLeft", Enemies.aliveCount())
 		setAttribute("Floor", number)
 		setAttribute("FloorCount", #L.Floors)
 		setAttribute("FloorTheme", info.theme)
@@ -1352,10 +2140,11 @@ local Levels = (function()
 		setAttribute("FloorFinishedAt", 0)
 
 		-- You start in the arrival room, so it's already clear.
+		visited[info.startRoom] = true
 		markCleared(info.rooms[info.startRoom])
 	end
 
-	local function startFloor(number: number, withFade: boolean)
+	local function startFloor(number: number, withFade: boolean, respawn: boolean?)
 		busy = true
 		if withFade then
 			remote:FireAllClients("FadeOut")
@@ -1363,14 +2152,20 @@ local Levels = (function()
 		end
 		buildFloor(number)
 		for _, player in Players:GetPlayers() do
-			placeCharacter(player)
+			if respawn then
+				player:LoadCharacter() -- new character appears on the new spawn
+			else
+				placeCharacter(player)
+			end
 		end
 		local now = Workspace:GetServerTimeNow()
 		setAttribute("FloorStartedAt", now)
-		if number == 1 then
+		if number == 1 and not respawn then
 			runStartedAt = now
 			floorTimes = {}
 			doorsKicked = 0
+			kills = 0
+			restarts = 0
 		end
 		local info = floor :: any
 		remote:FireAllClients("FloorStart", number, #L.Floors, info.theme)
@@ -1393,7 +2188,7 @@ local Levels = (function()
 		end
 
 		-- Top of the tower.
-		remote:FireAllClients("TowerCleared", now - runStartedAt, floorTimes, doorsKicked)
+		remote:FireAllClients("TowerCleared", now - runStartedAt, floorTimes, doorsKicked, kills, restarts)
 		task.wait(L.TowerClearedHold)
 		newSeed()
 		startFloor(1, true)
@@ -1411,13 +2206,19 @@ local Levels = (function()
 			return
 		end
 
+		for _, room in info.rooms do
+			if not cleared[room.index] and isRoomClear(room) then
+				markCleared(room)
+			end
+		end
+
 		for _, player in Players:GetPlayers() do
 			local root = rootOf(player)
 			if root then
 				local position = root.Position
 				for _, room in info.rooms do
-					if not cleared[room.index] and inside(room, position) and isRoomClear(room) then
-						markCleared(room)
+					if inside(room, position) then
+						visited[room.index] = true
 					end
 				end
 
@@ -1444,9 +2245,50 @@ local Levels = (function()
 		remote.Name = "LevelEvent"
 		remote.Parent = remotes
 
-		Doors.onBreach(function()
+		Doors.onBreach(function(player, door)
 			doorsKicked += 1
+			local panel = door.PrimaryPart
+			if panel then
+				Enemies.heardBreach(player, panel.Position)
+			end
 		end)
+		Combat.onKill(function()
+			kills += 1
+		end)
+		Enemies.onDeath(function()
+			setAttribute("EnemiesLeft", Enemies.aliveCount())
+		end)
+
+		-- Everyone down: restart this floor with the same layout.
+		local function onDown()
+			if busy then
+				return
+			end
+			for _, player in Players:GetPlayers() do
+				if rootOf(player) then
+					return
+				end
+			end
+			busy = true
+			restarts += 1
+			remote:FireAllClients("Down")
+			task.wait(Config.Player.RestartDelay)
+			startFloor(floorNumber, true, true)
+		end
+		local function watch(player: Player)
+			player.CharacterAdded:Connect(function(character)
+				local humanoid = character:WaitForChild("Humanoid", 10)
+				if humanoid and humanoid:IsA("Humanoid") then
+					humanoid.Died:Connect(function()
+						task.defer(onDown)
+					end)
+				end
+			end)
+		end
+		Players.PlayerAdded:Connect(watch)
+		for _, player in Players:GetPlayers() do
+			watch(player)
+		end
 
 		newSeed()
 		startFloor(1, false)
@@ -1482,6 +2324,9 @@ end
 
 SlowMo.start()
 Doors.start()
+Avatar.start()
+Combat.start()
+Enemies.start()
 if Config.Levels.Mode == "Sandbox" then
 	TestMap.build(Doors.resetAll)
 else
