@@ -331,6 +331,12 @@ function Gun.start()
 			model.Parent = camera
 		end
 		-- Hold the trigger for semi-auto fire at the gun's pace.
+		-- Ask the mouse itself rather than trusting our own flag: if the
+		-- button-up event ever goes missing (focus changes, tools that send
+		-- clicks), the gun must not keep firing on its own.
+		if triggerHeld and not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
+			triggerHeld = false
+		end
 		if triggerHeld and inputAllowed() then
 			shoot()
 		end
