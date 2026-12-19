@@ -157,10 +157,19 @@ local function buildFloor(number: number)
 	local bonus = E.PerFloorBonus * (number - 1)
 	local low = math.floor(E.PerRoomMin + bonus)
 	local high = math.max(low, math.floor(E.PerRoomMax + bonus))
+	-- A clear spot between the furniture; each goat then blocks its own spot.
+	local function spotsFor(room: FloorGen.Room, count: number): { Vector3 }
+		local spots = {}
+		for _ = 1, count do
+			local spot = FloorGen.freeSpot(room, rng, 1.5)
+			table.insert(spots, spot)
+			table.insert(room.blocked, { spot.X - 1.5, spot.X + 1.5, spot.Z - 1.5, spot.Z + 1.5 })
+		end
+		return spots
+	end
 	for _, room in info.rooms do
 		if room.index ~= info.startRoom then
-			local count = rng:NextInteger(low, high)
-			Enemies.spawn(tower, room.index, room.x0, room.x1, room.z0, room.z1, count, rng)
+			Enemies.spawn(tower, room.index, spotsFor(room, rng:NextInteger(low, high)), rng)
 		end
 	end
 	-- Never an empty floor: at least one goat more than the floor number.
@@ -172,7 +181,7 @@ local function buildFloor(number: number)
 	end
 	while Enemies.aliveCount() < number + 1 and #others > 0 do
 		local room = others[rng:NextInteger(1, #others)]
-		Enemies.spawn(tower, room.index, room.x0, room.x1, room.z0, room.z1, 1, rng)
+		Enemies.spawn(tower, room.index, spotsFor(room, 1), rng)
 	end
 	setAttribute("EnemiesLeft", Enemies.aliveCount())
 	setAttribute("Floor", number)

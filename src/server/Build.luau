@@ -9,7 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 local Build = {}
 
-Build.WALL_HEIGHT = 12
+Build.WALL_HEIGHT = 14
 Build.WALL_THICK = 1
 Build.DOOR_WIDTH = 5
 Build.DOOR_HEIGHT = 8

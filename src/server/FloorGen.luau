@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Build = require(script.Parent.Build)
+local Furniture = require(script.Parent.Furniture)
 
 local L = Config.Levels
 
@@ -26,6 +27,8 @@ export type Room = {
 	z0: number,
 	z1: number,
 	center: Vector3,
+	doorways: { Vector3 }, -- doorway centres on this room's walls
+	blocked: { { number } }, -- furniture footprints {x0, x1, z0, z1}, for placing goats
 }
 
 export type FloorInfo = {
@@ -56,6 +59,17 @@ type Theme = {
 -- Each floor of the tower takes the next look in this list.
 local THEMES: { Theme } = {
 	{
+		name = "Offices",
+		wall = Color3.fromRGB(92, 102, 76),
+		wallMaterial = Enum.Material.SmoothPlastic,
+		floor = Color3.fromRGB(70, 72, 76),
+		floorMaterial = Enum.Material.Fabric,
+		ceiling = Color3.fromRGB(56, 58, 54),
+		door = Color3.fromRGB(104, 80, 58),
+		light = Color3.fromRGB(214, 232, 222),
+		ambient = Color3.fromRGB(30, 34, 30),
+	},
+	{
 		name = "Apartments",
 		wall = Color3.fromRGB(150, 146, 136),
 		wallMaterial = Enum.Material.Concrete,
@@ -64,18 +78,7 @@ local THEMES: { Theme } = {
 		ceiling = Color3.fromRGB(110, 108, 102),
 		door = Color3.fromRGB(52, 78, 82),
 		light = Color3.fromRGB(255, 226, 180),
-		ambient = Color3.fromRGB(46, 48, 54),
-	},
-	{
-		name = "Offices",
-		wall = Color3.fromRGB(178, 182, 186),
-		wallMaterial = Enum.Material.SmoothPlastic,
-		floor = Color3.fromRGB(56, 64, 82),
-		floorMaterial = Enum.Material.Fabric,
-		ceiling = Color3.fromRGB(196, 198, 200),
-		door = Color3.fromRGB(96, 74, 56),
-		light = Color3.fromRGB(222, 236, 255),
-		ambient = Color3.fromRGB(50, 54, 62),
+		ambient = Color3.fromRGB(40, 42, 48),
 	},
 	{
 		name = "Warehouse",
@@ -86,7 +89,7 @@ local THEMES: { Theme } = {
 		ceiling = Color3.fromRGB(70, 70, 72),
 		door = Color3.fromRGB(116, 44, 38),
 		light = Color3.fromRGB(255, 196, 130),
-		ambient = Color3.fromRGB(40, 38, 36),
+		ambient = Color3.fromRGB(36, 34, 32),
 	},
 }
 
@@ -207,6 +210,152 @@ local function furnish(parent: Instance, room: Room, rng: Random, theme: Theme)
 	end
 end
 
+local function nearDoorway(room: Room, x: number, z: number, distance: number): boolean
+	for _, doorway in room.doorways do
+		if math.abs(doorway.X - x) < distance and math.abs(doorway.Z - z) < distance then
+			return true
+		end
+	end
+	return false
+end
+
+-- Things that stand against the walls: filing cabinets, and plants in the corners.
+-- Nothing goes within reach of a doorway.
+local function furnishWalls(parent: Instance, room: Room, rng: Random, cabinets: boolean)
+	local inset = 1.6
+	for _, corner in {
+		Vector3.new(room.x0 + inset, 0, room.z0 + inset),
+		Vector3.new(room.x1 - inset, 0, room.z0 + inset),
+		Vector3.new(room.x0 + inset, 0, room.z1 - inset),
+		Vector3.new(room.x1 - inset, 0, room.z1 - inset),
+	} do
+		if rng:NextNumber() < 0.55 and not nearDoorway(room, corner.X, corner.Z, 6) then
+			Furniture.plant(parent, corner, rng)
+		end
+	end
+	if not cabinets then
+		return
+	end
+
+	-- A run of cabinets along one or two walls, facing into the room.
+	local walls = {
+		{ axis = "X", fixed = room.z0 + 1.5, from = room.x0, to = room.x1, yaw = math.pi },
+		{ axis = "X", fixed = room.z1 - 1.5, from = room.x0, to = room.x1, yaw = 0 },
+		{ axis = "Z", fixed = room.x0 + 1.5, from = room.z0, to = room.z1, yaw = -math.pi / 2 },
+		{ axis = "Z", fixed = room.x1 - 1.5, from = room.z0, to = room.z1, yaw = math.pi / 2 },
+	}
+	shuffle(walls, rng)
+	for w = 1, rng:NextInteger(1, 2) do
+		local wall = walls[w]
+		local count = rng:NextInteger(2, 4)
+		local length = count * 2.3
+		local span = wall.to - wall.from - 8
+		if span > length then
+			local start = wall.from + 4 + rng:NextNumber(0, span - length)
+			for i = 0, count - 1 do
+				local along = start + 1.15 + i * 2.3
+				local x = if wall.axis == "X" then along else wall.fixed
+				local z = if wall.axis == "X" then wall.fixed else along
+				if not nearDoorway(room, x, z, 6) then
+					Furniture.cabinet(parent, Vector3.new(x, 0, z), wall.yaw)
+				end
+			end
+		end
+	end
+end
+
+-- Office rooms: open-plan desk rows, a manager's office, or a records room.
+local function furnishOffice(parent: Instance, room: Room, rng: Random)
+	local ix0, ix1 = room.x0 + 5, room.x1 - 5
+	local iz0, iz1 = room.z0 + 5, room.z1 - 5
+	local width, depth = ix1 - ix0, iz1 - iz0
+	local cx, cz = room.center.X, room.center.Z
+	local roll = rng:NextNumber()
+
+	if roll < 0.6 and width >= 8 and depth >= 7 then
+		-- Open plan: rows of desks with aisles between.
+		local columns = math.max(1, math.floor((width + 4) / 10))
+		local rows = math.max(1, math.floor((depth + 4) / 8.5))
+		local stepX = if columns > 1 then (width - 6) / (columns - 1) else 0
+		local stepZ = if rows > 1 then (depth - 4) / (rows - 1) else 0
+		for c = 0, columns - 1 do
+			for r = 0, rows - 1 do
+				local x = if columns > 1 then ix0 + 3 + c * stepX else cx
+				local z = if rows > 1 then iz0 + 2 + r * stepZ else cz
+				if rng:NextNumber() < 0.88 and not nearDoorway(room, x, z, 8) then
+					local yaw = (if r % 2 == 0 then 0 else math.pi) + math.rad(rng:NextNumber(-4, 4))
+					Furniture.desk(parent, Vector3.new(x, 0, z), yaw, rng)
+				end
+			end
+		end
+		furnishWalls(parent, room, rng, rng:NextNumber() < 0.5)
+	elseif roll < 0.85 then
+		-- Manager's office: one desk in the middle, cabinets and plants round the edge.
+		local yaw = rng:NextInteger(0, 3) * math.pi / 2
+		Furniture.desk(parent, Vector3.new(cx, 0, cz), yaw, rng)
+		furnishWalls(parent, room, rng, true)
+	else
+		-- Records room: back-to-back rows of filing cabinets.
+		local alongX = width >= depth
+		local lines = math.max(1, math.floor((if alongX then depth else width) / 9))
+		for l = 1, lines do
+			local t = l / (lines + 1)
+			local length = (if alongX then width else depth) * 0.7
+			local count = math.max(1, math.floor(length / 2.3))
+			for i = 0, count - 1 do
+				local along = -length / 2 + 1.15 + i * 2.3
+				for _, back in { -1, 1 } do
+					local position = if alongX
+						then Vector3.new(cx + along, 0, iz0 + depth * t + back * 1.05)
+						else Vector3.new(ix0 + width * t + back * 1.05, 0, cz + along)
+					local yaw = if alongX then (if back > 0 then 0 else math.pi) else (if back > 0 then -math.pi / 2 else math.pi / 2)
+					Furniture.cabinet(parent, position, yaw)
+				end
+			end
+		end
+		furnishWalls(parent, room, rng, false)
+	end
+end
+
+-- Record where furniture stands so goats aren't put inside a desk.
+local function recordBlocked(room: Room, folder: Instance)
+	for _, part in folder:GetDescendants() do
+		if part:IsA("BasePart") and part.Position.Y < 6 then
+			-- World-space footprint of the (possibly turned) part.
+			local cf, half = part.CFrame, part.Size / 2
+			local r, u, l = cf.RightVector, cf.UpVector, cf.LookVector
+			local ex = math.abs(r.X) * half.X + math.abs(u.X) * half.Y + math.abs(l.X) * half.Z
+			local ez = math.abs(r.Z) * half.X + math.abs(u.Z) * half.Y + math.abs(l.Z) * half.Z
+			local p = cf.Position
+			table.insert(room.blocked, { p.X - ex, p.X + ex, p.Z - ez, p.Z + ez })
+		end
+	end
+end
+
+-- A random clear spot in a room, away from walls, doorways and furniture.
+function FloorGen.freeSpot(room: Room, rng: Random, clearance: number): Vector3
+	local margin = 5
+	local best = room.center
+	for _ = 1, 40 do
+		local x = rng:NextNumber(room.x0 + margin, room.x1 - margin)
+		local z = rng:NextNumber(room.z0 + margin, room.z1 - margin)
+		local ok = not nearDoorway(room, x, z, 4)
+		if ok then
+			for _, rect in room.blocked do
+				if x > rect[1] - clearance and x < rect[2] + clearance and z > rect[3] - clearance and z < rect[4] + clearance then
+					ok = false
+					break
+				end
+			end
+		end
+		if ok then
+			return Vector3.new(x, 0, z)
+		end
+		best = Vector3.new(x, 0, z)
+	end
+	return best
+end
+
 function FloorGen.build(parent: Instance, floorNumber: number, rng: Random): FloorInfo
 	local settings = L.Floors[math.clamp(floorNumber, 1, #L.Floors)]
 	local columns, rows = settings.columns, settings.rows
@@ -249,6 +398,8 @@ function FloorGen.build(parent: Instance, floorNumber: number, rng: Random): Flo
 				z0 = z0,
 				z1 = z1,
 				center = Vector3.new((x0 + x1) / 2, 0, (z0 + z1) / 2),
+				doorways = {},
+				blocked = {},
 			}
 		end
 	end
@@ -387,6 +538,8 @@ function FloorGen.build(parent: Instance, floorNumber: number, rng: Random): Flo
 			table.insert(gaps, { center = center, width = Build.DOOR_WIDTH })
 
 			local doorway = Build.doorwayCFrame(edge.axis, edge.fixed, center)
+			table.insert(rooms[edge.a].doorways, doorway.Position)
+			table.insert(rooms[edge.b].doorways, doorway.Position)
 			Build.doorTrim(structure, doorway)
 			if rng:NextNumber() < settings.doorChance then
 				doorCount += 1
@@ -396,13 +549,35 @@ function FloorGen.build(parent: Instance, floorNumber: number, rng: Random): Flo
 		Build.wall(structure, edge.axis, edge.fixed, edge.from, edge.to, gaps, theme.wall, theme.wallMaterial)
 	end
 
-	-- Rooms: a lamp each, and props everywhere but the start and the stairs.
+	-- Rooms: strip lights in a grid, then furniture. The start and stairs rooms
+	-- keep their middle clear and only get things along the walls.
 	for _, room in rooms do
-		local size = math.max(room.x1 - room.x0, room.z1 - room.z0)
-		Build.lamp(props, room.center, size + 4, theme.light)
-		if room.index ~= startRoom and room.index ~= exitRoom then
-			furnish(props, room, rng, theme)
+		local width, depth = room.x1 - room.x0, room.z1 - room.z0
+		local along: "X" | "Z" = if width >= depth then "X" else "Z"
+		local nx = math.max(1, math.floor(width / 14 + 0.5))
+		local nz = math.max(1, math.floor(depth / 14 + 0.5))
+		for i = 1, nx do
+			for j = 1, nz do
+				local x = room.x0 + width * (i - 0.5) / nx
+				local z = room.z0 + depth * (j - 0.5) / nz
+				-- Only the light nearest the middle casts shadows, to keep it fast.
+				local shadows = i == math.ceil(nx / 2) and j == math.ceil(nz / 2)
+				Furniture.stripLight(props, Vector3.new(x, 0, z), along, theme.light, shadows)
+			end
 		end
+
+		local folder = Instance.new("Folder")
+		folder.Name = "Room" .. room.index
+		folder.Parent = props
+		if room.index == startRoom or room.index == exitRoom then
+			furnishWalls(folder, room, rng, theme.name == "Offices")
+		elseif theme.name == "Offices" then
+			furnishOffice(folder, room, rng)
+		else
+			furnish(folder, room, rng, theme)
+			furnishWalls(folder, room, rng, false)
+		end
+		recordBlocked(room, folder)
 	end
 
 	-- Where you arrive, facing the middle of the floor.

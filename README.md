@@ -23,7 +23,9 @@ of five floors, each one a freshly generated set of rooms.
 3. When the last room is clear the **stairs** (the glowing pad, red while
    locked) turn green. Step on them to go up a floor.
 4. Floors get bigger and have more doors as you climb. Each floor has its own
-   look (apartments, offices, warehouse) and a timer at the top right.
+   look (offices, apartments, warehouse) and a timer at the top right. Office
+   floors are big dim open-plan rooms with rows of desks, typewriters, old
+   monitors, filing cabinets, plants and fluorescent strip lights.
 5. Clear the **top floor** and you get your times and doors kicked, then a new
    random tower starts.
 
@@ -113,6 +115,7 @@ src/
     Combat.luau          checks your shots and deals damage
     FloorGen.luau        builds one random floor (rooms, doorways, props)
     Build.luau           shared building pieces: walls, doors, lamps, signs
+    Furniture.luau       office furniture: desks, chairs, cabinets, plants, strip lights
     TestMap.luau         the fixed test hallway (Sandbox mode)
     Doors.luau           checks kicks, flies doors, starts slow motion
     SlowMo.luau          drops time scale, holds, eases back

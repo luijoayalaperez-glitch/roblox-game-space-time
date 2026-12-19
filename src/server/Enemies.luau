@@ -235,25 +235,15 @@ local function updateBullets(step: number)
 	end
 end
 
--- Put `count` goats in a room at random spots, facing random ways.
-function Enemies.spawn(
-	parent: Instance,
-	roomIndex: number,
-	x0: number,
-	x1: number,
-	z0: number,
-	z1: number,
-	count: number,
-	rng: Random
-)
+-- Put a goat at each of the given floor spots in a room, facing random ways.
+function Enemies.spawn(parent: Instance, roomIndex: number, spots: { Vector3 }, rng: Random)
 	if not folder or folder.Parent ~= parent then
 		local f = Instance.new("Folder")
 		f.Name = "Enemies"
 		f.Parent = parent
 		folder = f
 	end
-	local margin = 3
-	for _ = 1, count do
+	for _, spot in spots do
 		local model = Animals.build("Goat")
 		for _, part in model:GetDescendants() do
 			if part:IsA("BasePart") then
@@ -265,7 +255,7 @@ function Enemies.spawn(
 		local enemy: Enemy = {
 			model = model,
 			room = roomIndex,
-			position = Vector3.new(rng:NextNumber(x0 + margin, x1 - margin), 0, rng:NextNumber(z0 + margin, z1 - margin)),
+			position = Vector3.new(spot.X, 0, spot.Z),
 			yaw = yaw,
 			homeYaw = yaw,
 			health = E.Health,

@@ -82,8 +82,8 @@ Config.Levels = {
 		{ columns = 5, rows = 4, doorChance = 0.8 },
 	},
 
-	RoomMinSize = 18, -- studs; each row and column gets a random size in this range
-	RoomMaxSize = 30,
+	RoomMinSize = 30, -- studs; each row and column gets a random size in this range
+	RoomMaxSize = 46,
 	ExtraConnections = 0.25, -- share of leftover walls that get a second doorway (loops to flank through)
 
 	FadeTime = 0.45, -- seconds to fade to black between floors
@@ -110,8 +110,8 @@ Config.Enemies = {
 	-- How many goats per room (not counting the room you arrive in).
 	-- min/max grow by PerFloorBonus each floor you climb, rounded down.
 	PerRoomMin = 0,
-	PerRoomMax = 1.5,
-	PerFloorBonus = 0.2,
+	PerRoomMax = 2,
+	PerFloorBonus = 0.25,
 
 	Health = 100,
 	SightRange = 80, -- studs
