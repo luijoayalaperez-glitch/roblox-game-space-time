@@ -28,6 +28,16 @@ Gun.state = {
 local lastShot = -math.huge
 local triggerHeld = false
 local recoil = 0 -- 0..1, kicks the viewmodel back
+local focusedAt = os.clock() -- when the game window last got focus
+
+-- Clicking into the window to focus it, or clicking while the mouse isn't
+-- locked to the crosshair yet, shouldn't fire or reload.
+local function inputAllowed(): boolean
+	if os.clock() - focusedAt < 0.5 then
+		return false
+	end
+	return UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
+end
 local bobTime = 0
 
 local viewmodel: Model? = nil
@@ -286,12 +296,22 @@ function Gun.start()
 		if gameProcessed then
 			return
 		end
+		if not inputAllowed() then
+			return
+		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			triggerHeld = true
 			shoot()
 		elseif input.KeyCode == G.ReloadKey then
 			reload()
 		end
+	end)
+	UserInputService.WindowFocused:Connect(function()
+		focusedAt = os.clock()
+		triggerHeld = false
+	end)
+	UserInputService.WindowFocusReleased:Connect(function()
+		triggerHeld = false
 	end)
 	UserInputService.InputEnded:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
@@ -311,7 +331,7 @@ function Gun.start()
 			model.Parent = camera
 		end
 		-- Hold the trigger for semi-auto fire at the gun's pace.
-		if triggerHeld then
+		if triggerHeld and inputAllowed() then
 			shoot()
 		end
 
